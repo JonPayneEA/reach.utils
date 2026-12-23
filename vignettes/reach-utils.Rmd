@@ -18,9 +18,9 @@ library(reach.utils)
 ## Overview
 
 reach.utils is the shared utility layer for the Flode ecosystem: date and
-time handling, water-year calendars, time series quality checks,
-configuration loading, a pipeline activity runner, structured logging, path
-helpers, argument assertions, and project scaffolding. Every other
+time handling, water-year calendars, configuration loading, a pipeline
+activity runner, structured logging, path helpers, argument assertions, and
+project scaffolding. Every other
 `reach.*` package calls down into this one rather than reimplementing these
 pieces itself.
 
@@ -127,34 +127,6 @@ label_season(sample_dates, scheme = "meteorological")
 label_season(sample_dates, scheme = "hydrological")
 ```
 
-## Quality control
-
-Six `check_*()` functions each flag one failure mode in a time series;
-`qc_series()` runs a configurable subset of them together and returns one
-named list of results.
-
-```{r qc-individual}
-qc_times  <- seq_datetime("2024-01-01", "2024-01-01 01:00:00", "15 mins")
-qc_values <- c(1.0, 1.1, 1.1, 1.1, NA, 99.9)
-
-check_duplicates(qc_times)
-check_monotonic(qc_times)
-check_bounds(qc_times, qc_values, min = 0, max = 10)
-check_flatline(qc_times, qc_values, n = 3L)
-check_rate_of_change(qc_times, qc_values, max_change = 5)
-check_na_runs(qc_times, qc_values, max_run = 1L)
-```
-
-Each returns zero rows when the check passes, so they compose cleanly into
-a pipeline assertion. `qc_series()` runs several at once:
-
-```{r qc-series}
-qc_series(
-  qc_times, qc_values,
-  bounds = c(0, 10), max_change = 5, flatline_n = 3
-)
-```
-
 ## Configuration
 
 `load_config()` reads a YAML or JSON file into a named list; the rest of
@@ -231,19 +203,18 @@ ingest_demo <- function(n_readings = 96L, site_id) {
   )
 }
 
-qc_demo <- function(max_val) {
-  x <- seq_datetime("2024-01-01", "2024-01-01 01:00:00", "15 mins")
-  v <- c(1.0, 1.1, 1.1, 1.1, NA, 99.9)
-  qc_series(x, v, bounds = c(0, max_val), max_change = 5)
+gaps_demo <- function(time_step) {
+  x <- seq_datetime("2024-01-01", "2024-01-01 02:00:00", "15 mins")
+  detect_gaps(x[-(4:5)], by = time_step)
 }
 
 register_activity("ingest", ingest_demo, package = "reach.utils")
-register_activity("qc_check", qc_demo, package = "reach.utils")
+register_activity("find_gaps", gaps_demo, package = "reach.utils")
 list_activities()
 ```
 
 The config supplies a `global` block shared by every activity (here,
-`site_id` and `max_val`), filled in automatically for any activity
+`site_id` and `time_step`), filled in automatically for any activity
 argument left unset in its own `args`:
 
 ```{r activities-config}
@@ -251,14 +222,14 @@ pipeline_path <- tempfile(fileext = ".yml")
 writeLines(c(
   "global:",
   "  site_id: \"4206TH\"",
-  "  max_val: 50",
+  "  time_step: 15 mins",
   "",
   "activities:",
   "  - name: ingest",
   "    package: reach.utils",
   "    args:",
   "      n_readings: 8",
-  "  - name: qc_check",
+  "  - name: find_gaps",
   "    package: reach.utils"
 ), pipeline_path)
 
@@ -270,7 +241,7 @@ set.seed(1)
 results <- run_pipeline(pipeline_path)
 names(results)
 results[["reach.utils::ingest"]]
-results[["reach.utils::qc_check"]]
+results[["reach.utils::find_gaps"]]
 ```
 
 `run_pipeline()` resolves every activity before running any of them, so a
