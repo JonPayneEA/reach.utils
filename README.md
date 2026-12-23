@@ -58,14 +58,14 @@ format_duration(3723)  # "1h 2m 3s"
 cfg <- load_config("config/pipeline.yml")
 
 # Retrieve a nested value with type coercion
-thresh <- get_config_val(cfg, c("qc", "max_rate_of_change"), as = "numeric")
+to_file <- config_val_as(cfg, c("logging", "to_file"), "logical")
 
 # Merge a base config with environment-specific overrides
-cfg <- merge_configs("config/base.yml", "config/prod.yml")
+cfg <- merge_configs(load_config("config/base.yml"), load_config("config/prod.yml"))
 
 # Override config values from environment variables
-# e.g. REACH__QC__THRESHOLD=5.0 maps to cfg$qc$threshold
-cfg <- config_from_env(cfg)
+# e.g. REACH__LOGGING__LEVEL=debug maps to cfg$logging$level
+cfg <- merge_configs(cfg, config_from_env("REACH"))
 ```
 
 ### Pipeline activities
