@@ -44,6 +44,35 @@ test_that("water_year labels pre-October as the previous year", {
   expect_equal(water_year(x), 2023L)
 })
 
+test_that("water_year keeps missing times missing and an empty vector empty", {
+  expect_identical(water_year(as_utc(c("2024-10-01", NA))), c(2024L, NA))
+  expect_identical(water_year(as.POSIXct(character(0), tz = "UTC")), integer(0))
+})
+
+test_that("water_year goes by the UTC clock, whatever the time zone of x", {
+  # 00:30 on 1 October in British Summer Time is 23:30 on 30 September in UTC.
+  x <- as.POSIXct("2024-10-01 00:30:00", tz = "Europe/London")
+  expect_identical(water_year(x), 2023L)
+})
+
+test_that("water_year starts in the month given", {
+  x <- as_utc(c("2024-03-31", "2024-04-01", "2024-12-31"))
+  expect_identical(water_year(x, start_month = 4), c(2023L, 2024L, 2024L))
+  expect_identical(water_year(x, start_month = 1), c(2024L, 2024L, 2024L))
+  for (bad in list(0, 13, 4.5, NA, "10", c(1, 2))) {
+    expect_error(water_year(x, start_month = bad), "month from 1 to 12")
+  }
+})
+
+test_that("water_year_label writes both years, across a century too", {
+  expect_identical(water_year_label(c(2023, 1999, 2008, NA)),
+                   c("2023/24", "1999/00", "2008/09", NA))
+  expect_identical(water_year_label(2023L, sep = "-"), "2023-24")
+  expect_identical(water_year_label(integer(0)), character(0))
+  expect_error(water_year_label("2023"), "whole numbers")
+  expect_error(water_year_label(2023.5), "whole numbers")
+})
+
 test_that("detect_gaps returns zero rows when no gaps exist", {
   x <- as_utc(c("2024-01-01 00:00:00", "2024-01-01 00:15:00", "2024-01-01 00:30:00"))
   result <- detect_gaps(x, "15 mins")
