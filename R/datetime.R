@@ -110,25 +110,62 @@ seq_datetime <- function(from, to, by) {
   seq(from, to, by = by)
 }
 
-#' Extract the EA hydrological water year
+#' Find the water year of a datetime
 #'
-#' Returns the Environment Agency water year for each datetime in `x`. The EA
-#' water year runs from 1 October to 30 September and is labelled by the year
-#' in which it begins (e.g. `2023-10-01` falls in water year 2023).
+#' Returns the water year each datetime falls in, as the year in which it
+#' begins: `2023-10-01` is in water year 2023. This is UK practice. The US
+#' Geological Survey names a water year by the year in which it ends, so check
+#' which is meant before joining to data from elsewhere. Use
+#' [water_year_label()] wherever a person will read the year.
+#'
+#' Years start at 00:00 UTC on the first day of `start_month`.
 #'
 #' @param x A POSIXct vector, or a character vector coercible via [as_utc()].
+#' @param start_month The month the year starts in, 1 to 12. Default `10`, for
+#'   October; `1` gives calendar years.
 #'
-#' @return An integer vector of water years.
+#' @return An integer vector of water years, `NA` where `x` is missing.
+#' @seealso [water_year_label()], [water_year_bounds()]
 #' @export
 #'
 #' @examples
 #' water_year(as_utc(c("2024-09-30", "2024-10-01")))
 #' # [1] 2023 2024
-water_year <- function(x) {
+water_year <- function(x, start_month = 10L) {
+  if (!(is.numeric(start_month) && length(start_month) == 1L && start_month %in% 1:12)) {
+    cli::cli_abort("{.arg start_month} must be a month from 1 to 12.")
+  }
   if (!inherits(x, "POSIXct")) x <- as_utc(x)
   yr  <- as.integer(format(x, "%Y", tz = "UTC"))
   mon <- as.integer(format(x, "%m", tz = "UTC"))
-  ifelse(mon >= 10L, yr, yr - 1L)
+  yr - as.integer(mon < start_month)
+}
+
+#' Write a water year with both its years
+#'
+#' Turns the starting years that [water_year()] gives into labels such as
+#' `"2023/24"`, which cannot be mistaken for the year before or after.
+#'
+#' @param year Whole numbers: the years in which the water years begin.
+#' @param sep The mark between the two years. Default `"/"`; use `"-"` in file
+#'   names, which cannot hold a slash.
+#'
+#' @return A character vector, `NA` where `year` is missing.
+#' @seealso [water_year()]
+#' @export
+#'
+#' @examples
+#' water_year_label(2023)
+#' # [1] "2023/24"
+#' water_year_label(water_year(as_utc("2024-02-10")), sep = "-")
+#' # [1] "2023-24"
+water_year_label <- function(year, sep = "/") {
+  if (!is.numeric(year) || any(year != floor(year), na.rm = TRUE)) {
+    cli::cli_abort("{.arg year} must be whole numbers, as {.fn water_year} gives.")
+  }
+  out <- sprintf("%d%s%02d", as.integer(year), sep, as.integer((year + 1) %% 100))
+  out[is.na(year)] <- NA_character_
+  out
 }
 
 #' Detect gaps in a regular datetime sequence

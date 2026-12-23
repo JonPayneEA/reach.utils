@@ -2,22 +2,33 @@
 % Please edit documentation in R/datetime.R
 \name{water_year}
 \alias{water_year}
-\title{Extract the EA hydrological water year}
+\title{Find the water year of a datetime}
 \usage{
-water_year(x)
+water_year(x, start_month = 10L)
 }
 \arguments{
 \item{x}{A POSIXct vector, or a character vector coercible via \code{\link[=as_utc]{as_utc()}}.}
+
+\item{start_month}{The month the year starts in, 1 to 12. Default \code{10}, for
+October; \code{1} gives calendar years.}
 }
 \value{
-An integer vector of water years.
+An integer vector of water years, \code{NA} where \code{x} is missing.
 }
 \description{
-Returns the Environment Agency water year for each datetime in \code{x}. The EA
-water year runs from 1 October to 30 September and is labelled by the year
-in which it begins (e.g. \code{2023-10-01} falls in water year 2023).
+Returns the water year each datetime falls in, as the year in which it
+begins: \code{2023-10-01} is in water year 2023. This is UK practice. The US
+Geological Survey names a water year by the year in which it ends, so check
+which is meant before joining to data from elsewhere. Use
+\code{\link[=water_year_label]{water_year_label()}} wherever a person will read the year.
+}
+\details{
+Years start at 00:00 UTC on the first day of \code{start_month}.
 }
 \examples{
 water_year(as_utc(c("2024-09-30", "2024-10-01")))
 # [1] 2023 2024
+}
+\seealso{
+\code{\link[=water_year_label]{water_year_label()}}, \code{\link[=water_year_bounds]{water_year_bounds()}}
 }
