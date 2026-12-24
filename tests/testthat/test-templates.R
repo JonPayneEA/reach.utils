@@ -163,7 +163,8 @@ test_that("create_config writes a pipeline.yml with the expected sections", {
   expect_true(any(grepl('id:.*"42001"', txt)))
   expect_true(any(grepl("^site:", txt)))
   expect_true(any(grepl("^paths:", txt)))
-  expect_true(any(grepl("^qc:", txt)))
+  # Quality control settings belong to reach.io; nothing here reads them.
+  expect_false(any(grepl("^qc:", txt)))
   expect_true(any(grepl("^logging:", txt)))
 })
 

@@ -2,7 +2,7 @@
 
 Utility functions for the [reach](https://github.com/JonPayneEA) ecosystem.
 Provides shared helpers for datetime handling, configuration loading, structured
-logging, file paths, quality control, and project scaffolding — designed for use
+logging, file paths, and project scaffolding — designed for use
 in Environment Agency hydrological pipelines.
 
 ## Installation
@@ -21,10 +21,12 @@ remotes::install_github("JonPayneEA/reach.utils")
 | `activities` | `register_activity`, `list_activities`, `run_pipeline` | Register package functions as named activities and run them from a pipeline YAML |
 | `logging` | `log_info`, `log_warn`, `log_error`, `log_debug`, `log_section`, `log_timed`, `log_progress`, `log_to_file` | Timestamped structured console and file logging |
 | `path` | `ensure_dir`, `check_file_exists`, `resolve_path`, `find_latest_file`, `swap_ext` | File path utilities |
-| `qc` | `check_bounds`, `check_duplicates`, `check_flatline`, `check_monotonic`, `check_na_runs`, `check_rate_of_change`, `qc_series` | Quality control checks for numeric time series |
 | `templates` | `create_project`, `create_config`, `create_script`, `create_script_template`, `create_readme`, `create_report`, `create_function` | Project scaffolding and file templates |
 | `assert` | `assert_posixct`, `assert_numeric`, `assert_scalar`, `assert_length`, `assert_same_length`, `assert_choice` | Pipeline argument guards with informative errors |
 | `epoch` | `water_year_bounds`, `water_year_seq`, `split_water_years`, `complete_water_years`, `label_season` | Water-year calendars, splitting, and season labelling |
+
+Quality control of time series lives in
+[reach.io](https://github.com/JonPayneEA/reach.io).
 
 ## Usage
 
@@ -56,14 +58,14 @@ format_duration(3723)  # "1h 2m 3s"
 cfg <- load_config("config/pipeline.yml")
 
 # Retrieve a nested value with type coercion
-thresh <- get_config_val(cfg, c("qc", "max_rate_of_change"), as = "numeric")
+to_file <- config_val_as(cfg, c("logging", "to_file"), "logical")
 
 # Merge a base config with environment-specific overrides
-cfg <- merge_configs("config/base.yml", "config/prod.yml")
+cfg <- merge_configs(load_config("config/base.yml"), load_config("config/prod.yml"))
 
 # Override config values from environment variables
-# e.g. REACH__QC__THRESHOLD=5.0 maps to cfg$qc$threshold
-cfg <- config_from_env(cfg)
+# e.g. REACH__LOGGING__LEVEL=debug maps to cfg$logging$level
+cfg <- merge_configs(cfg, config_from_env("REACH"))
 ```
 
 ### Pipeline activities
@@ -140,25 +142,6 @@ find_latest_file("outputs/", "*.csv")
 
 # Swap a file extension
 swap_ext("data/flow.csv", "parquet")  # "data/flow.parquet"
-```
-
-### Quality control
-
-```r
-# Run individual checks — each returns a data frame of flagged rows
-check_bounds(values, min = 0, max = 1000)
-check_duplicates(timestamps)
-check_flatline(values, window = 6L)
-check_rate_of_change(values, timestamps, max_rate = 50)
-
-# Run all checks in one call
-flags <- qc_series(
-  values,
-  timestamps,
-  bounds    = c(0, 1000),
-  max_rate  = 50,
-  flatline  = 6L
-)
 ```
 
 ### Templates
