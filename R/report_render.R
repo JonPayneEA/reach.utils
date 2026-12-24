@@ -143,8 +143,11 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
     }, character(1))
     paste0("<tr>", paste(cells, collapse = ""), "</tr>")
   }, character(1))
-  caption <- if (is.null(block$caption)) "" else
+  caption <- if (is.null(block$caption)) {
+    ""
+  } else {
     paste0("<caption>", .html_escape(block$caption), "</caption>")
+  }
   paste0("<table>", caption, "<thead><tr>", head, "</tr></thead><tbody>",
          paste(body, collapse = "\n"), "</tbody></table>",
          if (!is.null(shown$more)) paste0("<p class=\"note\">", .html_escape(shown$more), "</p>"))
@@ -173,8 +176,8 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
     return(blocks)
   }
   second <- which(vapply(blocks, function(b) b$kind == "heading" && b$level == 2L, logical(1)))[2L]
-  contents <- list(kind = "contents", items = lapply(top, function(b) list(text = b$text,
-                                                                           id = b$id)))
+  items <- lapply(top, function(b) list(text = b$text, id = b$id))
+  contents <- list(kind = "contents", items = items)
   append(blocks, list(contents), after = second - 1L)
 }
 
@@ -183,10 +186,7 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
     heading = sprintf("<h%d id=\"%s\">%s</h%d>", block$level, block$id,
                       .html_escape(block$text), block$level),
     note = paste0("<p class=\"note\">", .html_escape(block$text), "</p>"),
-    contents = paste0("<nav><strong>Contents</strong><ol>", paste0(
-      "<li><a href=\"#", vapply(block$items, function(i) i$id, ""), "\">",
-      .html_escape(vapply(block$items, function(i) i$text, "")), "</a></li>", collapse = ""),
-      "</ol></nav>"),
+    contents = .html_contents(block$items),
     paragraph = paste0("<p>", .html_escape(block$text), "</p>"),
     list = paste0("<ul>", paste0("<li>", .html_escape(block$items), "</li>", collapse = ""),
                   "</ul>"),
@@ -197,6 +197,14 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
     figure = .html_figure(file.path(figure_dir, paste0(block$name, ".png")), block$caption),
     image = .html_figure(block$file, block$caption)
   )
+}
+
+# The contents list, each line a link to its heading.
+.html_contents <- function(items) {
+  id <- vapply(items, function(i) i$id, "")
+  text <- .html_escape(vapply(items, function(i) i$text, ""))
+  lines <- paste0("<li><a href=\"#", id, "\">", text, "</a></li>", collapse = "")
+  paste0("<nav><strong>Contents</strong><ol>", lines, "</ol></nav>")
 }
 
 # A PNG embedded in the page, with its caption.
@@ -224,12 +232,17 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
         collapse = "\n")
 }
 
+.md_contents <- function(items) {
+  id <- vapply(items, function(i) i$id, "")
+  text <- vapply(items, function(i) i$text, "")
+  paste0("**Contents**\n\n",
+         paste0(seq_along(items), ". [", text, "](#", id, ")", collapse = "\n"))
+}
+
 .md_block <- function(block) {
   switch(block$kind,
     note = paste0("*", block$text, "*"),
-    contents = paste0("**Contents**\n\n", paste0(
-      seq_along(block$items), ". [", vapply(block$items, function(i) i$text, ""), "](#",
-      vapply(block$items, function(i) i$id, ""), ")", collapse = "\n")),
+    contents = .md_contents(block$items),
     heading = paste(strrep("#", block$level), block$text),
     paragraph = block$text,
     list = paste0("- ", block$items, collapse = "\n"),
@@ -273,8 +286,10 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
 
 # The whole of every table that was cut short, beside the report.
 .write_table_csvs <- function(blocks, output) {
-  cut <- Filter(function(b) b$kind == "table" && !is.null(b$csv) && !is.null(b$max_rows) &&
-                  nrow(b$table) > b$max_rows, blocks)
+  is_cut <- function(b) {
+    b$kind == "table" && !is.null(b$csv) && !is.null(b$max_rows) && nrow(b$table) > b$max_rows
+  }
+  cut <- Filter(is_cut, blocks)
   if (!length(cut)) {
     return(invisible(NULL))
   }

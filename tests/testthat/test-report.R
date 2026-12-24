@@ -76,7 +76,8 @@ test_that("the summary is the marked blocks of the report, under their headings"
     report_heading("Below two", 3),
     in_summary(report_list(c("Do this.", "Then that."))),
     report_heading("Section three"),
-    in_summary(report_figure("p", function() plot(1), "A plot")))
+    in_summary(report_figure("p", function() plot(1), "A plot"))
+  )
   folder <- tempfile("report")
   write_report(blocks, folder, "Title", summary = "summary.md")
   s <- readLines(file.path(folder, "summary.md"))

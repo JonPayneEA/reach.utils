@@ -81,7 +81,7 @@ report_code <- function(text, language = "") {
 report_table <- function(table, caption = NULL, max_rows = NULL, csv = NULL, digits = 4L) {
   .report_check(is.data.frame(table), "table must be a data frame")
   .report_check(is.null(csv) || .is_file_name(csv),
-         "csv must be a file name of letters, digits, '_', '.' or '-'")
+                "csv must be a file name of letters, digits, '_', '.' or '-'")
   list(kind = "table", table = as.data.frame(table), caption = caption, max_rows = max_rows,
        csv = csv, digits = digits)
 }
@@ -97,7 +97,7 @@ report_alert <- function(text, ok) {
 #' @export
 report_figure <- function(name, draw, caption, width = 9, height = 4.5) {
   .report_check(.is_file_name(name),
-         "name must be a file name of letters, digits, '_', '.' or '-'")
+                "name must be a file name of letters, digits, '_', '.' or '-'")
   .report_check(is.function(draw), "draw must be a function that draws the figure")
   list(kind = "figure", name = name, draw = draw, caption = caption, width = width,
        height = height)
@@ -107,7 +107,7 @@ report_figure <- function(name, draw, caption, width = 9, height = 4.5) {
 #' @export
 report_image <- function(file, caption) {
   .report_check(is.character(file) && length(file) == 1 && file.exists(file),
-         paste("No image", file))
+                paste("No image", file))
   list(kind = "image", file = normalizePath(file), caption = caption)
 }
 
@@ -204,12 +204,12 @@ in_summary <- function(x) {
 write_report <- function(blocks, folder, title, summary = NULL, svg = FALSE, pdf = FALSE) {
   blocks <- Filter(Negate(is.null), blocks)
   .report_check(is.list(blocks) && length(blocks) > 0 &&
-           all(vapply(blocks, function(b) is.list(b) && !is.null(b$kind), logical(1))),
-         "blocks must be a list of report blocks")
+                  all(vapply(blocks, function(b) is.list(b) && !is.null(b$kind), logical(1))),
+                "blocks must be a list of report blocks")
   .report_check(is.character(title) && length(title) == 1, "title must be one string")
   .report_check(is.null(summary) || (is.character(summary) && length(summary) == 1 &&
-                                grepl("\\.md$", summary) && basename(summary) == summary),
-         "summary must be a Markdown file name, such as summary.md, or NULL")
+                                       grepl("\\.md$", summary) && basename(summary) == summary),
+                "summary must be a Markdown file name, such as summary.md, or NULL")
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
   html <- .render_report(blocks, folder, title, svg = svg, pdf = pdf)
   if (!is.null(summary)) {
@@ -242,7 +242,7 @@ write_report <- function(blocks, folder, title, summary = NULL, svg = FALSE, pdf
 #' @export
 read_plot_notes <- function(script) {
   .report_check(is.character(script) && length(script) == 1 && file.exists(script),
-         paste("No script", script))
+                paste("No script", script))
   code <- readLines(script, warn = FALSE)
   starts <- grep("^\\s*# HOW TO READ ", code)
   notes <- lapply(starts, function(i) {
