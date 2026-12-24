@@ -24,6 +24,7 @@ remotes::install_github("JonPayneEA/reach.utils")
 | `templates` | `create_project`, `create_config`, `create_script`, `create_script_template`, `create_readme`, `create_report`, `create_function` | Project scaffolding and file templates |
 | `assert` | `assert_posixct`, `assert_numeric`, `assert_scalar`, `assert_length`, `assert_same_length`, `assert_choice` | Pipeline argument guards with informative errors |
 | `epoch` | `water_year_bounds`, `water_year_seq`, `split_water_years`, `complete_water_years`, `label_season` | Water-year calendars, splitting, and season labelling |
+| `report` | `write_report`, `in_summary`, `read_plot_notes`, `report_heading`, `report_text`, `report_list`, `report_code`, `report_table`, `report_alert`, `report_figure`, `report_image`, `report_note` | Self-contained HTML reports, with a Markdown copy, built from blocks |
 
 Quality control of time series lives in
 [reach.io](https://github.com/JonPayneEA/reach.io).
@@ -142,6 +143,21 @@ find_latest_file("outputs/", "*.csv")
 
 # Swap a file extension
 swap_ext("data/flow.csv", "parquet")  # "data/flow.parquet"
+```
+
+### Reports
+
+```r
+# One HTML file with every figure embedded, and a Markdown copy beside it
+write_report(
+  list(
+    report_heading("Flow check", 1),
+    in_summary(report_alert("Two gaps found", ok = FALSE)),
+    report_table(data.frame(start = "2024-01-01", hours = 3), "The gaps"),
+    report_figure("flow", function() plot(1:10), "Flow")
+  ),
+  folder = "outputs/flow-check", title = "Flow check", summary = "summary.md"
+)
 ```
 
 ### Templates

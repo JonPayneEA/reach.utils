@@ -18,10 +18,13 @@ Imports:
     yaml,
     jsonlite,
     cli (>= 3.6.0),
+    graphics,
+    grDevices,
     stats,
     utils,
     tools
 Suggests:
+    pagedown,
     quarto,
     testthat (>= 3.0.0),
     knitr,
