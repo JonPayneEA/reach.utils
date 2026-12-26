@@ -25,6 +25,7 @@ remotes::install_github("JonPayneEA/reach.utils")
 | `assert` | `assert_posixct`, `assert_numeric`, `assert_scalar`, `assert_length`, `assert_same_length`, `assert_choice` | Pipeline argument guards with informative errors |
 | `epoch` | `water_year_bounds`, `water_year_seq`, `split_water_years`, `complete_water_years`, `label_season` | Water-year calendars, splitting, and season labelling |
 | `report` | `write_report`, `in_summary`, `read_plot_notes`, `report_heading`, `report_text`, `report_list`, `report_code`, `report_table`, `report_alert`, `report_figure`, `report_image`, `report_note` | Self-contained HTML reports, with a Markdown copy, built from blocks |
+| `seed` | `with_seed` | Run code under a fixed random seed, then put the caller's random state back |
 
 Quality control of time series lives in
 [reach.io](https://github.com/JonPayneEA/reach.io).
