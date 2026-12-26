@@ -1,6 +1,6 @@
 Package: reach.utils
 Title: Utility Functions for the Flode Ecosystem
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: person("Forecasting and Warning Team",
     email = "forecasting@environment-agency.gov.uk",
     role = c("aut", "cre"))
@@ -14,6 +14,7 @@ RoxygenNote: 7.3.3
 Depends:
     R (>= 4.2.0)
 Imports:
+    data.table (>= 1.15.0),
     lubridate,
     yaml,
     jsonlite,
