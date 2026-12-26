@@ -18,6 +18,9 @@
 #' * `settings_for_yaml()` makes a list of settings ready for YAML: a data frame of up to 50 rows
 #'   becomes a list of its rows, a longer one a note of its size, and a named vector a map.
 #' * `module_catchment()` finds the catchment's folder from the module's own.
+#' * `module_file()` says where a file goes in the module's folder: tables (`.csv`) in `tables/`,
+#'   plots (`.png`) in `plots/`, files kept between runs in `cache/`, the rest at the top. It makes
+#'   the folders it needs.
 #'
 #' @param module The module's name, such as `"1_rain"`: the name of its folder.
 #' @param headline What it found, in one line, for `index.md`.
@@ -32,11 +35,15 @@
 #' @param used The settings used, a list, for `settings_used.yml`, put through
 #'   `settings_for_yaml()`.
 #' @param x A list of settings.
+#' @param name File names, without a folder.
+#' @param cache The names, of any extension, of files the module keeps between runs. One an
+#'   earlier version left at the top of the folder is moved into `cache/`, unless it is there
+#'   already.
 #' @param status_folder The catchment's folder, to write its `index.md` again.
 #' @return `module_record()` and `module_handoff()`: a list. `module_finish()`: the report file,
 #'   or `NULL` without one, invisibly. `settings_for_yaml()`: a list.
 #'   `module_catchment()`: the catchment's folder, or `NULL`
-#'   when `folder` is not that module's folder.
+#'   when `folder` is not that module's folder. `module_file()`: a path for each of `name`.
 #' @seealso [catchment_status()], [write_report()]
 #' @name module_output
 #' @examples
@@ -48,6 +55,7 @@
 #' module_finish(folder, handoff, used = list(area_km2 = 60),
 #'               status_folder = module_catchment(folder, "1_rain"))
 #' list.files(catchment, recursive = TRUE)
+#' module_file(folder, c("rain_ranking.csv", "gauge_map.png", "handoff.yml"))
 NULL
 
 #' @rdname module_output
@@ -95,6 +103,22 @@ module_catchment <- function(folder, module) {
 
 #' @rdname module_output
 #' @export
+module_file <- function(folder, name, cache = character(0)) {
+  sub <- ifelse(name %in% cache, "cache",
+                ifelse(grepl("\\.csv$", name), "tables",
+                       ifelse(grepl("\\.png$", name), "plots", "")))
+  path <- ifelse(nzchar(sub), file.path(folder, sub, name), file.path(folder, name))
+  for (d in unique(dirname(path[nzchar(sub)]))) {
+    dir.create(d, recursive = TRUE, showWarnings = FALSE)
+  }
+  old <- file.path(folder, name)
+  move <- sub == "cache" & file.exists(old) & !file.exists(path)
+  if (any(move)) file.rename(old[move], path[move])
+  path
+}
+
+#' @rdname module_output
+#' @export
 settings_for_yaml <- function(x) {
   lapply(x, function(v) {
     if (is.data.frame(v) && nrow(v) <= 50L) {
@@ -119,7 +143,7 @@ settings_for_yaml <- function(x) {
 #' What has been run in a catchment's folder
 #'
 #' Reads each module's `handoff.yml` in a catchment folder made by
-#' `reach.hydro::new_catchment()`: when it ran, with which reach.hydro, and its headline. A
+#' `reach.hydro::new_catchment()`: when it ran, with which package, and its headline. A
 #' module is out of date when an earlier module it read has been run again since: each module
 #' records the checksum of every hand-off it read, and one that no longer matches marks it.
 #' Nothing is rerun; the status says what to rerun. A rerun upstream that changed nothing
@@ -131,7 +155,8 @@ settings_for_yaml <- function(x) {
 #' @param folder The catchment's folder.
 #' @param write Write `index.md` in the folder.
 #' @return A `pdm_catchment_status` data frame, one row a module: `module`, `run` (the time,
-#'   UTC, or `NA`), `reach.hydro`, `headline` and `status` ("ok", "not run" or "out of date: ...");
+#'   UTC, or `NA`), `made_with` (the package that ran it and its version, such as
+#'   `"reach.forcing 0.3.0"`), `headline` and `status` ("ok", "not run" or "out of date: ...");
 #'   with the attributes `name` (the site's name from `site.yml`, else the folder's) and
 #'   `start` (the report to read first). Printed as `index.md` reads.
 #' @seealso [module_output], which writes what this reads
@@ -151,16 +176,19 @@ catchment_status <- function(folder, write = TRUE) {
   rows <- lapply(.modules, function(m) {
     file <- file.path(folder, m, "handoff.yml")
     if (!file.exists(file)) {
-      return(data.frame(module = m, run = NA_character_, reach.hydro = NA_character_,
+      return(data.frame(module = m, run = NA_character_, made_with = NA_character_,
                         headline = "", status = "not run"))
     }
     record <- tryCatch(yaml::read_yaml(file)$module, error = function(e) NULL)
     read <- unlist(record$read)
+    # The record names its package: reach.hydro: 0.80.0, reach.forcing: 0.3.0.
+    package <- grep("^reach\\.", names(record), value = TRUE)
     now <- .handoff_checksums(folder, names(read))
     changed <- names(read)[is.na(now[names(read)]) | now[names(read)] != read]
     data.frame(module = m,
                run = first(record$run, format(file.mtime(file), "%Y-%m-%d %H:%M", tz = "UTC")),
-               reach.hydro = first(record$reach.hydro, NA_character_),
+               made_with = first(if (length(package)) paste(package[1], record[[package[1]]]),
+                                 NA_character_),
                headline = first(record$headline, ""),
                status = if (length(changed)) {
                  paste0("out of date: ", paste(changed, collapse = ", "), " run again since")

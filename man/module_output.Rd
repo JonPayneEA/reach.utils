@@ -6,6 +6,7 @@
 \alias{module_handoff}
 \alias{module_finish}
 \alias{module_catchment}
+\alias{module_file}
 \alias{settings_for_yaml}
 \title{Write what a module leaves in a catchment's folder}
 \usage{
@@ -30,6 +31,8 @@ module_finish(
 )
 
 module_catchment(folder, module)
+
+module_file(folder, name, cache = character(0))
 
 settings_for_yaml(x)
 }
@@ -58,13 +61,19 @@ settings_for_yaml(x)
 
 \item{status_folder}{The catchment's folder, to write its \code{index.md} again.}
 
+\item{name}{File names, without a folder.}
+
+\item{cache}{The names, of any extension, of files the module keeps between runs. One an
+earlier version left at the top of the folder is moved into \verb{cache/}, unless it is there
+already.}
+
 \item{x}{A list of settings.}
 }
 \value{
 \code{module_record()} and \code{module_handoff()}: a list. \code{module_finish()}: the report file,
 or \code{NULL} without one, invisibly. \code{settings_for_yaml()}: a list.
 \code{module_catchment()}: the catchment's folder, or \code{NULL}
-when \code{folder} is not that module's folder.
+when \code{folder} is not that module's folder. \code{module_file()}: a path for each of \code{name}.
 }
 \description{
 A catchment's work is split into modules, each with its own numbered folder. A module ends by
@@ -82,6 +91,9 @@ The module adds what it hands on after these: \code{c(module_handoff(...), list(
 \item \code{settings_for_yaml()} makes a list of settings ready for YAML: a data frame of up to 50 rows
 becomes a list of its rows, a longer one a note of its size, and a named vector a map.
 \item \code{module_catchment()} finds the catchment's folder from the module's own.
+\item \code{module_file()} says where a file goes in the module's folder: tables (\code{.csv}) in \verb{tables/},
+plots (\code{.png}) in \verb{plots/}, files kept between runs in \verb{cache/}, the rest at the top. It makes
+the folders it needs.
 }
 }
 \examples{
@@ -93,6 +105,7 @@ handoff <- c(module_handoff("1_rain", "thiessen recommended", "compare_rain()", 
 module_finish(folder, handoff, used = list(area_km2 = 60),
               status_folder = module_catchment(folder, "1_rain"))
 list.files(catchment, recursive = TRUE)
+module_file(folder, c("rain_ranking.csv", "gauge_map.png", "handoff.yml"))
 }
 \seealso{
 \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=write_report]{write_report()}}
