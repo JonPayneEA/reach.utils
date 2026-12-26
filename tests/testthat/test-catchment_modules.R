@@ -94,3 +94,46 @@ test_that("module_finish() writes the report, and module_catchment() finds the c
   expect_true(all(file.exists(file.path(own, c("report.html", "summary.md", "handoff.yml")))))
   expect_true("Start with: 1_rain/report.html" %in% readLines(file.path(folder, "index.md")))
 })
+
+test_that("module_file() puts tables, plots and kept files in their folders", {
+  folder <- tempfile("module-")
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  names <- c("ranking.csv", "map.png", "downloads.csv", "cells.rds", "handoff.yml", "report.html")
+  # By the rule: a kept file to cache/, whatever its extension; any other CSV to tables/; a PNG
+  # to plots/; the rest at the top.
+  expect_identical(module_file(folder, names, cache = c("downloads.csv", "cells.rds")),
+                   file.path(folder, c("tables/ranking.csv", "plots/map.png",
+                                       "cache/downloads.csv", "cache/cells.rds", "handoff.yml",
+                                       "report.html")))
+  expect_true(all(dir.exists(file.path(folder, c("tables", "plots", "cache")))))
+})
+
+test_that("module_file() moves a kept file left at the top, and never over one in cache/", {
+  folder <- tempfile("module-")
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  dir.create(folder)
+  top <- file.path(folder, "extract.csv")
+  writeLines("kept", top)
+  path <- module_file(folder, "extract.csv", cache = "extract.csv")
+  expect_identical(readLines(path), "kept")
+  expect_false(file.exists(top))
+  writeLines("stale", top)
+  module_file(folder, "extract.csv", cache = "extract.csv")
+  expect_identical(readLines(path), "kept")
+})
+
+test_that("catchment_status() names the package that ran each module, whichever it is", {
+  folder <- tempfile("catchment-")
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  record <- function(module, ...) {
+    dir.create(file.path(folder, module), recursive = TRUE)
+    yaml::write_yaml(list(module = list(name = module, run = "2026-01-01 00:00", ...)),
+                     file.path(folder, module, "handoff.yml"))
+  }
+  record("1_rain", reach.forcing = "0.3.0", headline = "a")
+  record("2_rating", reach.hydro = "0.80.0", headline = "b")
+  record("3_checks", headline = "c")
+  status <- catchment_status(folder, write = FALSE)
+  expect_identical(status$made_with[1:4],
+                   c("reach.forcing 0.3.0", "reach.hydro 0.80.0", NA, NA))
+})
