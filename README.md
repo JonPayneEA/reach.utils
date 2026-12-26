@@ -26,6 +26,8 @@ remotes::install_github("JonPayneEA/reach.utils")
 | `epoch` | `water_year_bounds`, `water_year_seq`, `split_water_years`, `complete_water_years`, `label_season` | Water-year calendars, splitting, and season labelling |
 | `report` | `write_report`, `in_summary`, `read_plot_notes`, `report_heading`, `report_text`, `report_list`, `report_code`, `report_table`, `report_alert`, `report_figure`, `report_image`, `report_note` | Self-contained HTML reports, with a Markdown copy, built from blocks |
 | `catchment_modules` | `catchment_status`, `module_record`, `module_handoff`, `module_finish`, `module_catchment`, `settings_for_yaml` | What each step of a catchment's work leaves in its folder, and what has been run or is out of date |
+| `series` | `read_hydro_series`, `align_series`, `convert_units`, `fill_gaps`, `zero_negatives`, `preparation_notes` | Read hydrometric series, put them on one time step in the models' units and fill gaps, with a note of each step |
+| `flat_yaml` | `read_flat_yaml` | Read a settings file whose groups are only headings, naming any key it does not know |
 | `seed` | `with_seed` | Run code under a fixed random seed, then put the caller's random state back |
 
 Quality control of time series lives in
