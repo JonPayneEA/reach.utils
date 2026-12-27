@@ -181,7 +181,7 @@ catchment_status <- function(folder, write = TRUE) {
     }
     record <- tryCatch(yaml::read_yaml(file)$module, error = function(e) NULL)
     read <- unlist(record$read)
-    # The record names its package: reach.hydro: 0.80.0, reach.forcing: 0.3.0.
+    # The record names its package: reach.hydro: 0.80.0, reach.rate: 0.3.0.
     package <- grep("^reach\\.", names(record), value = TRUE)
     now <- .handoff_checksums(folder, names(read))
     changed <- names(read)[is.na(now[names(read)]) | now[names(read)] != read]
