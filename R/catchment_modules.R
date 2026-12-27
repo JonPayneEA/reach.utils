@@ -143,7 +143,7 @@ settings_for_yaml <- function(x) {
 #' What has been run in a catchment's folder
 #'
 #' Reads each module's `handoff.yml` in a catchment folder made by
-#' `reach.hydro::new_catchment()`: when it ran, with which package, and its headline. A
+#' `flode::new_catchment()`: when it ran, with which package, and its headline. A
 #' module is out of date when an earlier module it read has been run again since: each module
 #' records the checksum of every hand-off it read, and one that no longer matches marks it.
 #' Nothing is rerun; the status says what to rerun. A rerun upstream that changed nothing

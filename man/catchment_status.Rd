@@ -20,7 +20,7 @@ with the attributes \code{name} (the site's name from \code{site.yml}, else the 
 }
 \description{
 Reads each module's \code{handoff.yml} in a catchment folder made by
-\code{reach.hydro::new_catchment()}: when it ran, with which package, and its headline. A
+\code{flode::new_catchment()}: when it ran, with which package, and its headline. A
 module is out of date when an earlier module it read has been run again since: each module
 records the checksum of every hand-off it read, and one that no longer matches marks it.
 Nothing is rerun; the status says what to rerun. A rerun upstream that changed nothing
