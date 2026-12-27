@@ -37,6 +37,27 @@ test_that("catchment_status() lists every module, and marks one whose input was 
   expect_output(print(again), "out of date: 1_rain run again since")
 })
 
+# Guards: run times are to the minute, and the first of a tie was taken
+test_that("catchment_status() starts with the later step when run times tie", {
+  folder <- tempfile("catchment-")
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  start_after <- function(...) {
+    times <- c(...)
+    for (m in names(times)) {
+      dir.create(file.path(folder, m), recursive = TRUE, showWarnings = FALSE)
+      yaml::write_yaml(list(module = list(name = m, run = times[[m]])),
+                       file.path(folder, m, "handoff.yml"))
+    }
+    attr(catchment_status(folder, write = FALSE), "start")
+  }
+  expect_identical(start_after("3_checks" = "2026-01-01 09:59",
+                               "4_calibration" = "2026-01-01 10:00",
+                               "7_postprocessing" = "2026-01-01 10:00"),
+                   "7_postprocessing/handoff.yml")
+  # A step run again a minute later is the latest, wherever it comes in the order.
+  expect_identical(start_after("4_calibration" = "2026-01-01 10:01"), "4_calibration/handoff.yml")
+})
+
 test_that("catchment_status() takes the site's name from site.yml, and writes only when asked", {
   folder <- tempfile("catchment-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
