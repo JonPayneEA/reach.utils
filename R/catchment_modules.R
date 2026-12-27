@@ -158,7 +158,8 @@ settings_for_yaml <- function(x) {
 #'   UTC, or `NA`), `made_with` (the package that ran it and its version, such as
 #'   `"reach.forcing 0.3.0"`), `headline` and `status` ("ok", "not run" or "out of date: ...");
 #'   with the attributes `name` (the site's name from `site.yml`, else the folder's) and
-#'   `start` (the report to read first). Printed as `index.md` reads.
+#'   `start` (the report to read first: the latest run, or the later step where two finished in
+#'   the same minute). Printed as `index.md` reads.
 #' @seealso [module_output], which writes what this reads
 #' @export
 #' @examples
@@ -205,7 +206,9 @@ catchment_status <- function(folder, write = TRUE) {
   if (!length(name) || !nzchar(name)) name <- basename(normalizePath(folder))
   ran <- which(!is.na(status$run))
   start <- if (length(ran)) {
-    latest <- ran[which.max(as.POSIXct(status$run[ran], tz = "UTC"))]
+    # Run times are to the minute, so steps can tie: the later step is the one to read.
+    times <- as.numeric(as.POSIXct(status$run[ran], tz = "UTC"))
+    latest <- ran[max(which(times == max(times)))]
     report <- file.path(status$module[latest], "report.html")
     if (file.exists(file.path(folder, report))) {
       report
