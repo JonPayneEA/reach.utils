@@ -18,12 +18,14 @@ Returns \code{integer(0)} if none are complete.
 }
 \description{
 Returns the water years for which \code{x} contains every expected timestamp from
-1 October through 30 September at the given step. Uses \code{\link[=water_year_bounds]{water_year_bounds()}}
-and \code{\link[=is_complete_series]{is_complete_series()}} internally.
+09:00 on 1 October to 09:00 on the next at the given step. Uses
+\code{\link[=water_year_bounds]{water_year_bounds()}} and \code{\link[=is_complete_series]{is_complete_series()}} internally. With a step of a
+day or more, a year holds the dates from 1 October to 30 September, whatever
+time of day they are stamped.
 }
 \examples{
 \dontrun{
-x <- seq_datetime("2022-10-01", "2024-09-30 23:45:00", by = "15 mins")
+x <- seq_datetime("2022-10-01 09:00:00", "2024-10-01 08:45:00", by = "15 mins")
 complete_water_years(x)
 # [1] 2022 2023
 }

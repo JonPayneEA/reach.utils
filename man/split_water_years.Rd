@@ -4,7 +4,7 @@
 \alias{split_water_years}
 \title{Split a datetime vector (and optional values) by water year}
 \usage{
-split_water_years(x, values = NULL)
+split_water_years(x, values = NULL, daily = FALSE)
 }
 \arguments{
 \item{x}{A POSIXct vector, or a character vector coercible via \code{\link[=as_utc]{as_utc()}}.}
@@ -12,6 +12,8 @@ split_water_years(x, values = NULL)
 \item{values}{Optional numeric vector parallel to \code{x}. When supplied, each
 list element is a \code{data.frame(timestamp, value)}; when \code{NULL}, each element
 is a POSIXct vector.}
+
+\item{daily}{\code{TRUE} for daily values stamped at midnight.}
 }
 \value{
 A named list with one element per water year present in \code{x}.

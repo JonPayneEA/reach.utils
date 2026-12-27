@@ -56,13 +56,14 @@ readings <- seq_datetime("2024-01-01", "2024-01-02", by = "15 mins")
 length(readings)
 ```
 
-`water_year()` gives the water year a timestamp falls in (starts 1 October) as
-the year it begins. `water_year_label()` writes both years, for anything a
+`water_year()` gives the water year a timestamp falls in (starts 09:00 GMT on
+1 October) as the year it begins. For a whole series, `record_water_year()` also
+copes with daily values stamped at midnight. `water_year_label()` writes both years, for anything a
 person will read.
 
 ```{r datetime-water-year}
-water_year(as_utc(c("2024-09-30", "2024-10-01")))
-water_year_label(water_year(as_utc("2024-10-01")))
+water_year(as_utc(c("2024-10-01 08:45:00", "2024-10-01 09:00:00")))
+water_year_label(water_year(as.Date("2024-10-01")))
 ```
 
 `detect_gaps()` and `is_complete_series()` are the standard pre-processing

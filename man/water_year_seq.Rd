@@ -4,7 +4,7 @@
 \alias{water_year_seq}
 \title{Generate water-year start datetimes for a range of years}
 \usage{
-water_year_seq(from_year, to_year, tz = "UTC")
+water_year_seq(from_year, to_year, tz = "UTC", daily = FALSE)
 }
 \arguments{
 \item{from_year}{Integer. First water year in the sequence.}
@@ -12,12 +12,14 @@ water_year_seq(from_year, to_year, tz = "UTC")
 \item{to_year}{Integer. Last water year in the sequence.}
 
 \item{tz}{Time zone string. Default \code{"UTC"}.}
+
+\item{daily}{\code{TRUE} for daily values stamped at midnight: starts at 00:00.}
 }
 \value{
 A POSIXct vector, one element per water year.
 }
 \description{
-Returns a POSIXct vector containing the start instant (\verb{YYYY-10-01 00:00:00}) for every water year from \code{from_year} to \code{to_year}, inclusive.
+Returns a POSIXct vector containing the start instant (\verb{YYYY-10-01 09:00:00}) for every water year from \code{from_year} to \code{to_year}, inclusive.
 Useful as iteration boundaries in multi-year pipeline loops.
 }
 \examples{
