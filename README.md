@@ -2,7 +2,7 @@
 
 Utility functions for the [reach](https://github.com/JonPayneEA) ecosystem.
 Provides shared helpers for datetime handling, configuration loading, structured
-logging, file paths, and project scaffolding — designed for use
+logging, file paths, and project scaffolding, designed for use
 in Environment Agency hydrological pipelines.
 
 ## Installation
@@ -103,7 +103,7 @@ activities:
 ```
 
 ```r
-# Run it — any activity argument left unset above is filled in from `global`
+# Run it. Any activity argument left unset above is filled in from `global`
 # when the target function has a matching parameter name
 reach.utils::run_pipeline("pipeline.yml")
 
@@ -205,7 +205,7 @@ create_readme(
 create_report(
   format       = "html",
   file_name    = "flood_analysis_2024",
-  report_title = "Flood Frequency Analysis — River Avon at Evesham",
+  report_title = "Flood Frequency Analysis: River Avon at Evesham",
   author       = "Forecasting and Warning Team"
 )
 ```
@@ -248,10 +248,10 @@ label_season(timestamps, scheme = "hydrological")
 
 ## Dependencies
 
-**Required:** `cli` (>= 3.6.0), `lubridate`, `yaml`
+**Required:** `cli` (>= 3.6.0), `data.table` (>= 1.15.0), `jsonlite`, `lubridate`, `yaml`
 
 **Optional:** `quarto` (for `create_readme` rendering)
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
