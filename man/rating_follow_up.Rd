@@ -51,8 +51,8 @@ A \code{pdm_rating_follow_up} list: \code{verdict} (one of \code{"fit a candidat
 \code{"ask"}, \code{"note"}, \code{"fine"} or \code{"not assessed"}).
 }
 \description{
-Reads what \code{reach.forcing::balance_diagnosis()}, the flow record check and the gaugings found, and says
-whether the rating calls for more work, and which:
+Reads what \code{reach.forcing::balance_diagnosis()}, the flow record check and the gaugings
+found, and says whether the rating calls for more work, and which:
 }
 \details{
 \itemize{

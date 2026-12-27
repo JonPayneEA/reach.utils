@@ -37,7 +37,7 @@ fake_rating_module <- function(catchment, flow = 1:8) {
   time <- as.POSIXct("2011-01-01", tz = "UTC") + 900 * (seq_along(flow) - 1)
   data.table::fwrite(data.frame(time = format(time, "%Y-%m-%d %H:%M:%S"), value = flow),
                      file.path(module, "series", "candidate_flow.csv"))
-  yaml::write_yaml(list(
+  handoff <- list(
     module = module_record("2_rating", "fit a candidate rating", "reach.utils"),
     step_hours = 0.25,
     record = list(off_curve_share = 0.02, unknown_periods = 0L,
@@ -48,8 +48,9 @@ fake_rating_module <- function(catchment, flow = 1:8) {
                        upper = c(0.1, 0.2)),
     mask = list(list(from = "2011-02-01 00:00", to = "2011-02-02 00:00",
                      reason = "flow off the applied rating")),
-    follow_up = list(verdict = "fit a candidate rating", action_needed = TRUE, why = "")),
-    file.path(module, "handoff.yml"))
+    follow_up = list(verdict = "fit a candidate rating", action_needed = TRUE, why = "")
+  )
+  yaml::write_yaml(handoff, file.path(module, "handoff.yml"))
   module
 }
 

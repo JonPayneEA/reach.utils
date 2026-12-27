@@ -15,8 +15,8 @@
 
 #' Whether the rating needs more work
 #'
-#' Reads what `reach.forcing::balance_diagnosis()`, the flow record check and the gaugings found, and says
-#' whether the rating calls for more work, and which:
+#' Reads what `reach.forcing::balance_diagnosis()`, the flow record check and the gaugings
+#' found, and says whether the rating calls for more work, and which:
 #'
 #' - **Fit a candidate rating** when a limb's gaugings sit consistently off the rating in force
 #'   (median residual beyond `residual_pct`, or under `within_share` of them within 10%) and
@@ -94,14 +94,15 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
   rows <- list()
 
   # The diagnosis: does the balance point at the rating at all?
-  if (!is.null(diagnosis)) rows[[1L]] <- .follow_up_row("balance diagnosis",
-      if (rating_verdict %in% c("likely", "possible")) "note" else "fine",
-      sprintf("the rating is %s as a cause of the balance's gap", rating_verdict),
-      if (rating_verdict %in% c("likely", "possible")) {
-        "read the gaugings and the record below"
-      } else {
-        "none from the balance"
-      })
+  if (!is.null(diagnosis)) {
+    doubted <- rating_verdict %in% c("likely", "possible")
+    rows[[1L]] <- .follow_up_row(
+      check = "balance diagnosis",
+      status = if (doubted) "note" else "fine",
+      finding = sprintf("the rating is %s as a cause of the balance's gap", rating_verdict),
+      action = if (doubted) "read the gaugings and the record below" else "none from the balance"
+    )
+  }
 
   # The gaugings, limb by limb.
   limbs <- .follow_up_gaugings(gaugings, residual_pct, within_share, min_gaugings)
@@ -143,13 +144,22 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
              stringsAsFactors = FALSE)
 }
 
+# Collects rows of findings, after any in `rows`: add() takes one, rows() gives them all.
+.follow_up_rows <- function(rows = list()) {
+  held <- new.env(parent = emptyenv())
+  held$rows <- rows
+  add <- function(check, status, finding, action) {
+    row <- .follow_up_row(check, status, finding, action)
+    assign("rows", c(held$rows, list(row)), envir = held)
+  }
+  list(add = add, rows = function() held$rows)
+}
+
 # The gaugings, limb by limb: the rows, and whether a limb is off with enough gaugings to refit
 # from (off_fit) or off with too few (off_thin).
 .follow_up_gaugings <- function(gaugings, residual_pct, within_share, min_gaugings) {
-  rows <- list()
-  add <- function(check, status, finding, action) {
-    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
-  }
+  found <- .follow_up_rows()
+  add <- found$add
   off_fit <- off_thin <- FALSE
   if (is.null(gaugings)) {
     add("gaugings against the rating", "not assessed", "no gaugings or no ratings were given",
@@ -187,15 +197,12 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
           "check the gaugings are for this station")
     }
   }
-  list(rows = rows, off_fit = off_fit, off_thin = off_thin)
+  list(rows = found$rows(), off_fit = off_fit, off_thin = off_thin)
 }
 
 # The candidate's bootstrap band: the row it adds, with a limb flagged by the rule alone noted;
 # and whether to refit, as the band says.
 .follow_up_band <- function(rows, band, band_share, off_fit) {
-  add <- function(check, status, finding, action) {
-    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
-  }
   outside <- band$in_force_cms < band$lower_cms | band$in_force_cms > band$upper_cms
   outside[is.na(outside)] <- FALSE
   share <- sum(band$weight[outside]) / sum(band$weight)
@@ -211,23 +218,23 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
     }
   }
   off_fit <- off_band
-  add("rating in force against the candidate's band", if (off_band) "act" else "fine",
-      sprintf(paste("the rating in force lies outside the 95%% band of a rating fitted to",
-                    "the gaugings for %.0f%% of the flow they cover"), 100 * share),
-      if (off_band) {
-        "the gaugings say the rating in force is off: send the candidate to the hydrometry team"
-      } else {
-        "none: the gaugings cannot tell the rating in force from one fitted to them"
-      })
-  list(rows = rows, off_fit = off_fit)
+  found <- .follow_up_rows(rows)
+  finding <- sprintf(paste("the rating in force lies outside the 95%% band of a rating fitted to",
+                           "the gaugings for %.0f%% of the flow they cover"), 100 * share)
+  action <- if (off_band) {
+    "the gaugings say the rating in force is off: send the candidate to the hydrometry team"
+  } else {
+    "none: the gaugings cannot tell the rating in force from one fitted to them"
+  }
+  found$add("rating in force against the candidate's band", if (off_band) "act" else "fine",
+            finding, action)
+  list(rows = found$rows(), off_fit = off_fit)
 }
 
 # The top of the rating: the row, and whether the flow above it is too large to leave untested.
 .follow_up_top <- function(rec, above_top_share) {
-  rows <- list()
-  add <- function(check, status, finding, action) {
-    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
-  }
+  found <- .follow_up_rows()
+  add <- found$add
   top_untested <- isTRUE(rec$above_top_share > above_top_share)
   if (is.na(rec$above_top_share)) {
     add("flow above the top of the rating", "not assessed",
@@ -243,15 +250,13 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
           "none"
         })
   }
-  list(rows = rows, top_untested = top_untested)
+  list(rows = found$rows(), top_untested = top_untested)
 }
 
 # The record: a rating not in the export, revisions, bankfull and weed.
 .follow_up_record <- function(rec, record_check) {
-  rows <- list()
-  add <- function(check, status, finding, action) {
-    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
-  }
+  found <- .follow_up_rows()
+  add <- found$add
   unknown <- FALSE
   unknown_periods <- if (!is.null(record_check)) .unknown_periods(record_check)
   if (isTRUE(is.finite(unknown_periods))) {
@@ -284,7 +289,7 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
                 paste(rec$dry_rise_months, collapse = ", ")),
         "ask the hydrometry team about weed cutting: summer flow there is overstated")
   }
-  list(rows = rows, unknown = unknown)
+  list(rows = found$rows(), unknown = unknown)
 }
 
 # The verdict, and the sentence that says why.
@@ -299,24 +304,23 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
   } else {
     "no rating work needed"
   }
-  why <- switch(verdict,
-                "fit a candidate rating" = paste(
-                  "The gaugings sit off the rating in force over a limb with enough of them to",
-                  "fit from: a candidate rating is worth making and sending for review."),
-                "get high-flow gaugings" = paste(
-                  "The rating is in doubt where too few gaugings test it: more gaugings, not a",
-                  "refit, are what would settle it."),
-                "ask the hydrometry team" = paste(
-                  "The record raises questions a refit cannot answer: the hydrometry team hold",
-                  "the answers."),
-                "no rating work needed" = if (rating_verdict %in% c("likely", "possible")) {
-                  paste("The balance points at the rating, but nothing tested found it wrong;",
-                        "give the gaugings and the ratings to test it.")
-                } else if (is.null(diagnosis)) {
-                  "Nothing tested found the rating wrong."
-                } else {
-                  "Nothing points at the rating: look to the other suspects."
-                })
+  why <- if (verdict == "fit a candidate rating") {
+    paste("The gaugings sit off the rating in force over a limb with enough of them to",
+          "fit from: a candidate rating is worth making and sending for review.")
+  } else if (verdict == "get high-flow gaugings") {
+    paste("The rating is in doubt where too few gaugings test it: more gaugings, not a",
+          "refit, are what would settle it.")
+  } else if (verdict == "ask the hydrometry team") {
+    paste("The record raises questions a refit cannot answer: the hydrometry team hold",
+          "the answers.")
+  } else if (rating_verdict %in% c("likely", "possible")) {
+    paste("The balance points at the rating, but nothing tested found it wrong;",
+          "give the gaugings and the ratings to test it.")
+  } else if (is.null(diagnosis)) {
+    "Nothing tested found the rating wrong."
+  } else {
+    "Nothing points at the rating: look to the other suspects."
+  }
   if (verdict == "no rating work needed" && rating_verdict %in% c("likely", "possible") &&
         is.null(gaugings)) {
     verdict <- "ask the hydrometry team"
