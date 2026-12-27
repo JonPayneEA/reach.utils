@@ -2,8 +2,11 @@
 
 test_that("water_year_bounds returns the correct start and end instants", {
   bounds <- water_year_bounds(2023)
-  expect_equal(format(bounds$start, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2023-10-01 00:00:00")
-  expect_equal(format(bounds$end, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2024-09-30 23:59:59")
+  expect_equal(format(bounds$start, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2023-10-01 09:00:00")
+  expect_equal(format(bounds$end, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2024-10-01 08:59:59")
+  daily <- water_year_bounds(2023, daily = TRUE)
+  expect_equal(format(daily$start, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2023-10-01 00:00:00")
+  expect_equal(format(daily$end, "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2024-09-30 23:59:59")
 })
 
 test_that("water_year_bounds returns POSIXct elements", {
@@ -17,8 +20,9 @@ test_that("water_year_bounds returns POSIXct elements", {
 test_that("water_year_seq generates one start instant per water year", {
   s <- water_year_seq(2020, 2023)
   expect_length(s, 4L)
-  expect_equal(format(s, "%Y-%m-%d", tz = "UTC"),
-               c("2020-10-01", "2021-10-01", "2022-10-01", "2023-10-01"))
+  expect_equal(format(s, "%Y-%m-%d %H", tz = "UTC"),
+               c("2020-10-01 09", "2021-10-01 09", "2022-10-01 09", "2023-10-01 09"))
+  expect_equal(format(water_year_seq(2020, 2020, daily = TRUE), "%H", tz = "UTC"), "00")
 })
 
 # split_water_years -----------------------------------------------------------
@@ -62,6 +66,20 @@ test_that("complete_water_years returns integer(0) when no year is complete", {
   x_incomplete <- seq_datetime(bounds_2022$start, bounds_2022$end, by = "1 day")[-1L]
 
   expect_equal(complete_water_years(x_incomplete, by = "1 day"), integer(0))
+})
+
+test_that("complete_water_years takes 15-minute years from 09:00, and days stamped at midnight", {
+  x <- seq_datetime("2022-10-01 09:00:00", "2023-10-01 08:45:00", by = "15 mins")
+  expect_equal(complete_water_years(x), 2022L)
+  expect_equal(complete_water_years(x[-length(x)]), integer(0))
+  days <- seq_datetime("2022-10-01", "2023-09-30", by = "1 day")
+  expect_equal(complete_water_years(days, by = "1 day"), 2022L)
+})
+
+test_that("split_water_years splits at 09:00, or by date for daily values", {
+  x <- as_utc(c("2023-10-01 00:00:00", "2023-10-01 09:00:00"))
+  expect_named(split_water_years(x), c("2022", "2023"))
+  expect_named(split_water_years(x, daily = TRUE), "2023")
 })
 
 # label_season --------------------------------------------------------------

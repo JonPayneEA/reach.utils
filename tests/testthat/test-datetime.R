@@ -35,7 +35,7 @@ test_that("seq_datetime generates correct length sequence", {
 })
 
 test_that("water_year labels October onwards as the current year", {
-  x <- as_utc(c("2024-10-01", "2025-09-30"))
+  x <- as_utc(c("2024-10-01 09:00:00", "2025-09-30 00:00:00"))
   expect_equal(water_year(x), c(2024L, 2024L))
 })
 
@@ -45,18 +45,58 @@ test_that("water_year labels pre-October as the previous year", {
 })
 
 test_that("water_year keeps missing times missing and an empty vector empty", {
-  expect_identical(water_year(as_utc(c("2024-10-01", NA))), c(2024L, NA))
+  expect_identical(water_year(as_utc(c("2024-10-02", NA))), c(2024L, NA))
   expect_identical(water_year(as.POSIXct(character(0), tz = "UTC")), integer(0))
 })
 
 test_that("water_year goes by the UTC clock, whatever the time zone of x", {
-  # 00:30 on 1 October in British Summer Time is 23:30 on 30 September in UTC.
-  x <- as.POSIXct("2024-10-01 00:30:00", tz = "Europe/London")
+  # 09:30 on 1 October in British Summer Time is 08:30 in UTC.
+  x <- as.POSIXct("2024-10-01 09:30:00", tz = "Europe/London")
   expect_identical(water_year(x), 2023L)
 })
 
+# Guards: the first nine hours of 1 October, and dates, put in the wrong year
+test_that("a water year starts at 09:00 GMT, and a calendar year at midnight", {
+  x <- as_utc(c("2024-10-01 00:00:00", "2024-10-01 08:59:59", "2024-10-01 09:00:00"))
+  expect_identical(water_year(x), c(2023L, 2023L, 2024L))
+  expect_identical(water_year(as_utc("2024-01-01 00:00:00"), start_month = 1), 2024L)
+})
+
+test_that("a date stands for the day that starts on it", {
+  expect_identical(water_year(as.Date(c("2024-09-30", "2024-10-01"))), c(2023L, 2024L))
+  expect_identical(water_year(c("2024-10-01", "2024-10-01 08:00:00")), c(2024L, 2023L))
+  expect_identical(water_year(as_utc("2024-10-01"), daily = TRUE), 2024L)
+  expect_error(water_year(as_utc("2024-10-01"), daily = NA), "TRUE or FALSE")
+})
+
+test_that("record_water_year leaves out the hours before the first water year", {
+  # Six-hourly from midnight: 00:00 and 06:00 come before 09:00.
+  x <- seq_datetime("2023-10-01 00:00:00", "2024-10-01 12:00:00", by = "6 hours")
+  y <- record_water_year(x)
+  expect_identical(which(is.na(y)), 1:2)
+  expect_identical(y[3], 2023L)
+  # The end is not trimmed: 06:00 is in the old year and 12:00 in the new.
+  expect_identical(utils::tail(y, 2), c(2023L, 2024L))
+  # A record that starts the day before keeps every step.
+  expect_false(anyNA(record_water_year(seq_datetime("2023-09-30", "2023-10-03", by = "6 hours"))))
+  # Calendar years have no such hours.
+  expect_identical(unique(record_water_year(x, start_month = 1)), c(2023L, 2024L))
+})
+
+test_that("record_water_year tells daily values from a list of times", {
+  days <- seq_datetime("2023-09-30", "2023-10-02", by = "1 day")
+  expect_identical(record_water_year(days), c(2022L, 2023L, 2023L))
+  expect_identical(record_water_year(as.Date(days)), c(2022L, 2023L, 2023L))
+  expect_identical(record_water_year(format(days, "%Y-%m-%d")), c(2022L, 2023L, 2023L))
+  # Days stamped at 09:00 need no telling.
+  expect_identical(record_water_year(days + 9 * 3600), c(2022L, 2023L, 2023L))
+  # Flood peaks: the first is before 09:00 on 1 October, and keeps its year.
+  peaks <- as_utc(c("2023-10-01 03:00:00", "2024-02-10 17:15:00"))
+  expect_identical(record_water_year(peaks), c(2022L, 2023L))
+})
+
 test_that("water_year starts in the month given", {
-  x <- as_utc(c("2024-03-31", "2024-04-01", "2024-12-31"))
+  x <- as_utc(c("2024-04-01 08:59:00", "2024-04-01 09:00:00", "2024-12-31 00:00:00"))
   expect_identical(water_year(x, start_month = 4), c(2023L, 2024L, 2024L))
   expect_identical(water_year(x, start_month = 1), c(2024L, 2024L, 2024L))
   for (bad in list(0, 13, 4.5, NA, "10", c(1, 2))) {

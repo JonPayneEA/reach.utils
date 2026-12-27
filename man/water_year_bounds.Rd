@@ -4,13 +4,15 @@
 \alias{water_year_bounds}
 \title{Get the start and end of an EA water year}
 \usage{
-water_year_bounds(year, tz = "UTC")
+water_year_bounds(year, tz = "UTC", daily = FALSE)
 }
 \arguments{
 \item{year}{Integer. The year in which the water year begins (e.g. \code{2023}
 for the October 2023 - September 2024 water year).}
 
 \item{tz}{Time zone string. Default \code{"UTC"}.}
+
+\item{daily}{\code{TRUE} for daily values stamped at midnight.}
 }
 \value{
 A named list with elements \code{start} and \code{end}, both POSIXct.
@@ -18,10 +20,12 @@ A named list with elements \code{start} and \code{end}, both POSIXct.
 \description{
 Returns the inclusive start and end instants of the Environment Agency water
 year that begins on 1 October of \code{year}. The water year runs from
-\code{YYYY-10-01 00:00:00} to \verb{(YYYY+1)-09-30 23:59:59}.
+\verb{YYYY-10-01 09:00:00} to \verb{(YYYY+1)-10-01 08:59:59}, as the hydrometric day
+does. For daily values stamped at midnight, \code{daily = TRUE} gives
+\verb{YYYY-10-01 00:00:00} to \verb{(YYYY+1)-09-30 23:59:59}.
 }
 \examples{
 water_year_bounds(2023)
-# $start  2023-10-01 UTC
-# $end    2024-09-30 23:59:59 UTC
+# $start  2023-10-01 09:00:00 UTC
+# $end    2024-10-01 08:59:59 UTC
 }

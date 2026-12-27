@@ -4,13 +4,16 @@
 \alias{water_year}
 \title{Find the water year of a datetime}
 \usage{
-water_year(x, start_month = 10L)
+water_year(x, start_month = 10L, daily = FALSE)
 }
 \arguments{
-\item{x}{A POSIXct vector, or a character vector coercible via \code{\link[=as_utc]{as_utc()}}.}
+\item{x}{A POSIXct or Date vector, or a character vector: dates such as
+\code{"2024-10-01"}, or date-times coercible via \code{\link[=as_utc]{as_utc()}}.}
 
 \item{start_month}{The month the year starts in, 1 to 12. Default \code{10}, for
 October; \code{1} gives calendar years.}
+
+\item{daily}{\code{TRUE} where each time in \code{x} stands for its whole day.}
 }
 \value{
 An integer vector of water years, \code{NA} where \code{x} is missing.
@@ -23,12 +26,20 @@ which is meant before joining to data from elsewhere. Use
 \code{\link[=water_year_label]{water_year_label()}} wherever a person will read the year.
 }
 \details{
-Years start at 00:00 UTC on the first day of \code{start_month}.
+A water year starts at 09:00 GMT, as the hydrometric day does, so 08:45 on
+1 October is still in the old one. Calendar years start at midnight.
+
+A date with no time stands for the day that starts at 09:00 on it, so
+1 October is in the new water year. Daily values are often stamped at
+midnight instead: give \code{daily = TRUE} for those, or use
+\code{\link[=record_water_year]{record_water_year()}}, which tells them apart.
 }
 \examples{
-water_year(as_utc(c("2024-09-30", "2024-10-01")))
+water_year(as_utc(c("2024-10-01 08:45:00", "2024-10-01 09:00:00")))
 # [1] 2023 2024
+water_year(as.Date("2024-10-01"))
+# [1] 2024
 }
 \seealso{
-\code{\link[=water_year_label]{water_year_label()}}, \code{\link[=water_year_bounds]{water_year_bounds()}}
+\code{\link[=record_water_year]{record_water_year()}}, \code{\link[=water_year_label]{water_year_label()}}, \code{\link[=water_year_bounds]{water_year_bounds()}}
 }

@@ -2,43 +2,47 @@
 #'
 #' Returns the inclusive start and end instants of the Environment Agency water
 #' year that begins on 1 October of `year`. The water year runs from
+#' `YYYY-10-01 09:00:00` to `(YYYY+1)-10-01 08:59:59`, as the hydrometric day
+#' does. For daily values stamped at midnight, `daily = TRUE` gives
 #' `YYYY-10-01 00:00:00` to `(YYYY+1)-09-30 23:59:59`.
 #'
 #' @param year Integer. The year in which the water year begins (e.g. `2023`
 #'   for the October 2023 - September 2024 water year).
 #' @param tz Time zone string. Default `"UTC"`.
+#' @param daily `TRUE` for daily values stamped at midnight.
 #'
 #' @return A named list with elements `start` and `end`, both POSIXct.
 #' @export
 #'
 #' @examples
 #' water_year_bounds(2023)
-#' # $start  2023-10-01 UTC
-#' # $end    2024-09-30 23:59:59 UTC
-water_year_bounds <- function(year, tz = "UTC") {
-  start <- as.POSIXct(paste0(year, "-10-01 00:00:00"), tz = tz)
-  end   <- as.POSIXct(paste0(year + 1L, "-10-01 00:00:00"), tz = tz) - 1L
+#' # $start  2023-10-01 09:00:00 UTC
+#' # $end    2024-10-01 08:59:59 UTC
+water_year_bounds <- function(year, tz = "UTC", daily = FALSE) {
+  start <- water_year_seq(year, year, tz, daily)
+  end   <- water_year_seq(year + 1L, year + 1L, tz, daily) - 1L
   list(start = start, end = end)
 }
 
 #' Generate water-year start datetimes for a range of years
 #'
 #' Returns a POSIXct vector containing the start instant (`YYYY-10-01
-#' 00:00:00`) for every water year from `from_year` to `to_year`, inclusive.
+#' 09:00:00`) for every water year from `from_year` to `to_year`, inclusive.
 #' Useful as iteration boundaries in multi-year pipeline loops.
 #'
 #' @param from_year Integer. First water year in the sequence.
 #' @param to_year Integer. Last water year in the sequence.
 #' @param tz Time zone string. Default `"UTC"`.
+#' @param daily `TRUE` for daily values stamped at midnight: starts at 00:00.
 #'
 #' @return A POSIXct vector, one element per water year.
 #' @export
 #'
 #' @examples
 #' water_year_seq(2020, 2023)
-water_year_seq <- function(from_year, to_year, tz = "UTC") {
+water_year_seq <- function(from_year, to_year, tz = "UTC", daily = FALSE) {
   years <- seq.int(from_year, to_year)
-  as.POSIXct(paste0(years, "-10-01 00:00:00"), tz = tz)
+  as.POSIXct(paste0(years, if (daily) "-10-01 00:00:00" else "-10-01 09:00:00"), tz = tz)
 }
 
 #' Split a datetime vector (and optional values) by water year
@@ -50,6 +54,7 @@ water_year_seq <- function(from_year, to_year, tz = "UTC") {
 #' @param values Optional numeric vector parallel to `x`. When supplied, each
 #'   list element is a `data.frame(timestamp, value)`; when `NULL`, each element
 #'   is a POSIXct vector.
+#' @param daily `TRUE` for daily values stamped at midnight.
 #'
 #' @return A named list with one element per water year present in `x`.
 #' @export
@@ -59,9 +64,9 @@ water_year_seq <- function(from_year, to_year, tz = "UTC") {
 #' split_water_years(x)
 #'
 #' split_water_years(x, values = c(1.1, 2.2, 3.3, 4.4))
-split_water_years <- function(x, values = NULL) {
+split_water_years <- function(x, values = NULL, daily = FALSE) {
+  wy    <- water_year(x, daily = daily)
   if (!inherits(x, "POSIXct")) x <- as_utc(x)
-  wy    <- water_year(x)
   years <- sort(unique(wy))
   out   <- lapply(years, function(yr) {
     idx <- which(wy == yr)
@@ -78,8 +83,10 @@ split_water_years <- function(x, values = NULL) {
 #' Find water years with a complete regular series
 #'
 #' Returns the water years for which `x` contains every expected timestamp from
-#' 1 October through 30 September at the given step. Uses [water_year_bounds()]
-#' and [is_complete_series()] internally.
+#' 09:00 on 1 October to 09:00 on the next at the given step. Uses
+#' [water_year_bounds()] and [is_complete_series()] internally. With a step of a
+#' day or more, a year holds the dates from 1 October to 30 September, whatever
+#' time of day they are stamped.
 #'
 #' @param x A POSIXct vector, or a character vector coercible via [as_utc()].
 #' @param by Expected interval string, e.g. `"15 mins"`, `"1 hour"`. Default
@@ -91,18 +98,21 @@ split_water_years <- function(x, values = NULL) {
 #'
 #' @examples
 #' \dontrun{
-#' x <- seq_datetime("2022-10-01", "2024-09-30 23:45:00", by = "15 mins")
+#' x <- seq_datetime("2022-10-01 09:00:00", "2024-10-01 08:45:00", by = "15 mins")
 #' complete_water_years(x)
 #' # [1] 2022 2023
 #' }
 complete_water_years <- function(x, by = "15 mins") {
   if (!inherits(x, "POSIXct")) x <- as_utc(x)
-  wy    <- water_year(x)
+  day   <- as.POSIXct("2001-01-01", tz = "UTC")
+  daily <- as.numeric(seq(day, by = by, length.out = 2L)[2L]) - as.numeric(day) >= 86400
+  wy    <- water_year(x, daily = daily)
   years <- sort(unique(wy))
   Filter(function(yr) {
-    bounds <- water_year_bounds(yr)
+    bounds <- water_year_bounds(yr, daily = daily)
     idx    <- which(wy == yr)
-    is_complete_series(x[idx], from = bounds$start, to = bounds$end, by = by)
+    time_of_day <- if (daily) as.numeric(min(x[idx])) %% 86400 else 0
+    is_complete_series(x[idx], from = bounds$start + time_of_day, to = bounds$end, by = by)
   }, years)
 }
 

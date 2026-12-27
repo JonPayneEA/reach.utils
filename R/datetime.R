@@ -118,27 +118,90 @@ seq_datetime <- function(from, to, by) {
 #' which is meant before joining to data from elsewhere. Use
 #' [water_year_label()] wherever a person will read the year.
 #'
-#' Years start at 00:00 UTC on the first day of `start_month`.
+#' A water year starts at 09:00 GMT, as the hydrometric day does, so 08:45 on
+#' 1 October is still in the old one. Calendar years start at midnight.
 #'
-#' @param x A POSIXct vector, or a character vector coercible via [as_utc()].
+#' A date with no time stands for the day that starts at 09:00 on it, so
+#' 1 October is in the new water year. Daily values are often stamped at
+#' midnight instead: give `daily = TRUE` for those, or use
+#' [record_water_year()], which tells them apart.
+#'
+#' @param x A POSIXct or Date vector, or a character vector: dates such as
+#'   `"2024-10-01"`, or date-times coercible via [as_utc()].
 #' @param start_month The month the year starts in, 1 to 12. Default `10`, for
 #'   October; `1` gives calendar years.
+#' @param daily `TRUE` where each time in `x` stands for its whole day.
 #'
 #' @return An integer vector of water years, `NA` where `x` is missing.
-#' @seealso [water_year_label()], [water_year_bounds()]
+#' @seealso [record_water_year()], [water_year_label()], [water_year_bounds()]
 #' @export
 #'
 #' @examples
-#' water_year(as_utc(c("2024-09-30", "2024-10-01")))
+#' water_year(as_utc(c("2024-10-01 08:45:00", "2024-10-01 09:00:00")))
 #' # [1] 2023 2024
-water_year <- function(x, start_month = 10L) {
+#' water_year(as.Date("2024-10-01"))
+#' # [1] 2024
+water_year <- function(x, start_month = 10L, daily = FALSE) {
   if (!(is.numeric(start_month) && length(start_month) == 1L && start_month %in% 1:12)) {
     cli::cli_abort("{.arg start_month} must be a month from 1 to 12.")
   }
+  if (!isTRUE(daily) && !isFALSE(daily)) {
+    cli::cli_abort("{.arg daily} must be TRUE or FALSE.")
+  }
+  whole_day <- if (is.character(x)) {
+    grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)
+  } else {
+    inherits(x, "Date")
+  }
   if (!inherits(x, "POSIXct")) x <- as_utc(x)
+  if (start_month != 1) x <- x - ifelse(daily | whole_day, 0, 9 * 3600)
   yr  <- as.integer(format(x, "%Y", tz = "UTC"))
+  # The first nine hours of the starting month fall in the month before, once moved back.
   mon <- as.integer(format(x, "%m", tz = "UTC"))
   yr - as.integer(mon < start_month)
+}
+
+#' Find the water year of each step of a record
+#'
+#' [water_year()] for a whole series, for working out annual figures. It adds two
+#' things that need the whole series to be seen:
+#'
+#' * Daily values stamped at midnight each count in the year of their date.
+#' * A record that starts between midnight and 09:00 on the first day of a water
+#'   year opens with a few hours of the year before. They are `NA`, so that they
+#'   are not taken for a year with its own total or maximum.
+#'
+#' @param time A POSIXct or Date vector, or a character vector as [water_year()]
+#'   takes: the times of the record's steps.
+#' @inheritParams water_year
+#'
+#' @return An integer vector as long as `time`, `NA` for the opening hours above
+#'   and where `time` is missing.
+#' @seealso [water_year()]
+#' @export
+#'
+#' @examples
+#' hourly <- seq_datetime("2023-10-01 00:00:00", "2023-10-02 00:00:00", by = "1 hour")
+#' record_water_year(hourly)   # nine NA, then 2023
+#' daily <- seq_datetime("2023-09-30", "2023-10-02", by = "1 day")
+#' record_water_year(daily)    # 2022 2023 2023
+record_water_year <- function(time, start_month = 10L) {
+  if (inherits(time, "Date")) return(water_year(time, start_month))
+  if (is.character(time) && !any(grepl(":", time, fixed = TRUE))) {
+    return(water_year(time, start_month))
+  }
+  if (!inherits(time, "POSIXct")) time <- as_utc(time)
+  secs <- sort(unique(as.numeric(time)))
+  if (length(secs) < 2L) return(water_year(time, start_month))
+  if (all(secs %% 86400 == 0)) return(water_year(time, start_month, daily = TRUE))
+  year <- water_year(time, start_month)
+  first <- as.POSIXct(secs[1L], origin = "1970-01-01", tz = "UTC")
+  # Only for a series of steps: a list of flood peaks keeps its first year.
+  if (stats::median(diff(secs)) < 86400 &&
+        water_year(first, start_month) != water_year(first, start_month, daily = TRUE)) {
+    year[which(year == water_year(first, start_month))] <- NA_integer_
+  }
+  year
 }
 
 #' Write a water year with both its years
