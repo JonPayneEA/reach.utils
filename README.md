@@ -29,6 +29,7 @@ remotes::install_github("JonPayneEA/reach.utils")
 | `rating_handoff`, `rating_follow_up` | `read_rating_handoff`, `record_summary`, `rating_follow_up` | What the rating review hands on, read the same way by the rain comparison and the calibration, and whether the rating needs more work |
 | `series` | `read_hydro_series`, `align_series`, `convert_units`, `fill_gaps`, `zero_negatives`, `preparation_notes` | Read hydrometric series, put them on one time step in the models' units and fill gaps, with a note of each step |
 | `flat_yaml` | `read_flat_yaml` | Read a settings file whose groups are only headings, naming any key it does not know |
+| `set_yaml_setting` | `set_yaml_setting` | Change one setting in a YAML file by name, leaving its other lines and comments alone |
 | `seed` | `with_seed` | Run code under a fixed random seed, then put the caller's random state back |
 
 Quality control of time series lives in
