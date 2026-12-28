@@ -77,3 +77,19 @@ test_that("the hand-off reads back, its series averaged onto a longer step", {
   module <- fake_rating_module(folder, flow = c(1, 2, NA, 4, 5, 6, 7, 8))
   expect_identical(read_rating_handoff(module, hours, 1)$candidate_flow, c(NA, 6.5, NA))
 })
+
+test_that("a record summary prints what the check found, or that there was none", {
+  shown <- function(x) utils::capture.output(print(x))
+  expect_equal(shown(record_summary(NULL)), "Flow record: not checked")
+  x <- record_summary(NULL)
+  x$revisions <- as.POSIXct("2020-01-01", tz = "UTC")
+  x$off_curve_share <- 0.123
+  x$dry_rise_months <- "2020-06"
+  out <- shown(x)
+  expect_equal(out[1], "Flow record, checked against its rating")
+  expect_match(out, "revisions +1$", all = FALSE)
+  expect_match(out, "flow off the rating +12%", all = FALSE)
+  expect_match(out, "summer rises without rain +1 month$", all = FALSE)
+  # What the check did not say is left out, not shown as nothing found.
+  expect_false(any(grepl("bankfull|no rating fits", out)))
+})

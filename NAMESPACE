@@ -2,6 +2,7 @@
 
 S3method(print,pdm_catchment_status)
 S3method(print,pdm_rating_follow_up)
+S3method(print,pdm_record_summary)
 export(FlodeFlow_15min)
 export(FlodeFlow_Daily)
 export(FlodeHydroData)
