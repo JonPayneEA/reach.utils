@@ -84,21 +84,28 @@ preparation_notes <- function(x) {
 #' @param time_formats Formats to try, in order; the first that reads 99% of the times is used.
 #' @param tz Time zone of the times in the file. EA telemetry is in GMT all year: `"UTC"`.
 #' @param na_strings Strings read as missing.
-#' @return A `pdm_hydro_series`: a data frame of `time` (POSIXct, UTC) and `value`, with the
-#'   file, the columns used and the median step in minutes as attribute `source`, and, where
-#'   the file has a column named `quality` (or `quality_code`, `flag`), the codes as attribute
-#'   `quality`, one a row.
+#' @param parameter What the file holds: `"rainfall"`, `"flow"`, `"level"`, `"pe"`, or another
+#'   quantity such as `"temperature"`. It is not guessed: left out, the result does not say.
+#' @return A series object of the same classes `reach.io` returns, for the quantity and the
+#'   file's middle step: [FlodeFlow_15min] for 15-minute flow, and [FlodeSeries] where no class
+#'   is named for the two. Its `@readings` hold `dateTime` (POSIXct, UTC), `date`, `value`,
+#'   `measure_notation` (the file's name) and, where the file has a column named `quality` (or
+#'   `quality_code`, `flag`), `quality`. `@source` gives the file, the columns used and the step
+#'   in minutes.
 #' @examples
 #' f <- tempfile(fileext = ".csv")
 #' writeLines(c("year,month,day,hour,minute,flow", "2021,3,1,9,0,1.2", "2021,3,1,9,15,1.3"), f)
-#' read_hydro_series(f)
-#' @seealso [align_series()], `reach.hydro::check_inputs()`
+#' read_hydro_series(f, parameter = "flow")
+#' @seealso [align_series()], [as_data_table()], `reach.hydro::check_inputs()`
 #' @export
 read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
                               time_formats = .time_formats, tz = "UTC",
-                              na_strings = c("", "NA", "NaN", "-", "---", "-9999")) {
+                              na_strings = c("", "NA", "NaN", "-", "---", "-9999"),
+                              parameter = NULL) {
   .check(is.character(file) && length(file) == 1L && file.exists(file),
          paste("File not found:", file))
+  .check(is.null(parameter) || (is.character(parameter) && length(parameter) == 1L),
+         "parameter must be one string, such as \"flow\"")
   d <- data.table::fread(file, na.strings = na_strings)
   lower <- tolower(names(d))
   split <- vapply(.time_parts, function(v) any(v %in% lower), logical(1))
@@ -113,7 +120,7 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
          paste("No value column in", basename(file), "; name it with value_col"))
   out <- data.frame(time = read$time, value = as.numeric(d[[value_col]]))
   # A quality code column, such as the EA's Good, Suspect and Estimated, is kept beside the
-  # values (as the attribute quality), so a calibration can leave flagged steps out if asked.
+  # values, so a calibration can leave flagged steps out if asked.
   quality_col <- names(d)[lower %in% c("quality", "quality_code", "qualitycode", "flag")][1]
   if (!is.na(quality_col)) out$quality <- as.character(d[[quality_col]])
   out <- out[!is.na(out$time), ]
@@ -124,21 +131,17 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   ), basename(file), repeats, nrow(out), paste(read$columns, collapse = ", ")))
   out <- out[!duplicated(out$time), ]
   out <- out[order(out$time), ]
-  rownames(out) <- NULL
-  quality <- out$quality
-  out$quality <- NULL
   step <- if (nrow(out) > 1L) as.numeric(stats::median(diff(out$time)), units = "mins") else NA
-  attr(out, "source") <- list(file = normalizePath(file, winslash = "/"),
-                              time = paste(read$columns, collapse = " + "),
-                              value = value_col, step_minutes = step)
+  source <- list(file = normalizePath(file, winslash = "/"),
+                 time = paste(read$columns, collapse = " + "),
+                 value = value_col, step_minutes = step)
   out$value <- .add_note(out$value, "read", sprintf(
     "%s: %d rows, %s to %s, step %g min, value column %s",
     basename(file), nrow(out), format(min(out$time), "%Y-%m-%d %H:%M"),
     format(max(out$time), "%Y-%m-%d %H:%M"), step, value_col
   ))
-  class(out) <- c("pdm_hydro_series", "data.frame")
-  if (!is.null(quality)) attr(out, "quality") <- quality
-  out
+  names(out)[names(out) == "time"] <- "dateTime"
+  hydro_series(out, parameter = parameter, measure_notation = basename(file), source = source)
 }
 
 # Times read in a zone, as the same clock readings in UTC (the series is kept in UTC, a time
@@ -189,16 +192,6 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
                file, stamp[1]), call. = FALSE)
 }
 
-#' @export
-print.pdm_hydro_series <- function(x, ...) {
-  s <- attr(x, "source")
-  cat(sprintf("Hydrometric series from %s: %d rows, %s to %s, step %g min, %d missing\n",
-              basename(s$file), nrow(x), format(min(x$time), "%Y-%m-%d %H:%M"),
-              format(max(x$time), "%Y-%m-%d %H:%M"), s$step_minutes, sum(!is.finite(x$value))))
-  cat(sprintf("Columns used: time %s, value %s\n", s$time, s$value))
-  invisible(x)
-}
-
 # ---- Aligning ----------------------------------------------------------------------------
 
 #' Put several series on one regular time step
@@ -208,8 +201,8 @@ print.pdm_hydro_series <- function(x, ...) {
 #' [fill_gaps()]). A series recorded at a coarser step than the grid leaves the steps between
 #' its readings missing, and a note says so.
 #'
-#' @param ... Named series: [read_hydro_series()] results, or data frames with `time` and
-#'   `value` columns.
+#' @param ... Named series: objects such as [read_hydro_series()] and `reach.io` return, or data
+#'   frames with `time` and `value` columns.
 #' @param dt Grid step in hours; by default the finest median step of the series.
 #' @param start,end Optional limits of the grid (times); by default the period all series share.
 #' @return A data frame of `time` and one column per series, each noted.
@@ -224,8 +217,11 @@ align_series <- function(..., dt = NULL, start = NULL, end = NULL) {
   series <- list(...)
   .check(length(series) > 0 && !is.null(names(series)) && all(nzchar(names(series))),
          "Give the series as name = series")
+  series <- lapply(series, function(s) {
+    if (.is_series(s)) list(time = s@readings$dateTime, value = s@readings$value) else s
+  })
   for (s in series) {
-    .check(is.data.frame(s) && all(c("time", "value") %in% names(s)) &&
+    .check(is.list(s) && all(c("time", "value") %in% names(s)) &&
              inherits(s$time, "POSIXt"), "Each series needs a POSIXct time column and value")
   }
   steps <- vapply(series, function(s) {

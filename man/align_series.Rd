@@ -7,8 +7,8 @@
 align_series(..., dt = NULL, start = NULL, end = NULL)
 }
 \arguments{
-\item{...}{Named series: \code{\link[=read_hydro_series]{read_hydro_series()}} results, or data frames with \code{time} and
-\code{value} columns.}
+\item{...}{Named series: objects such as \code{\link[=read_hydro_series]{read_hydro_series()}} and \code{reach.io} return, or data
+frames with \code{time} and \code{value} columns.}
 
 \item{dt}{Grid step in hours; by default the finest median step of the series.}
 

@@ -9,24 +9,40 @@ test_that("read_hydro_series reads split, single and paired time columns", {
   split <- read_hydro_series(write_csv(c(
     "Year,Months,Day,Hours,Min,Flow", "2021,3,1,9,0,1.2", "2021,3,1,9,15,1.3", "2021,3,1,9,30,"
   )))
-  expect_s3_class(split, "pdm_hydro_series")
-  expect_equal(split$time[2], as.POSIXct("2021-03-01 09:15", tz = "UTC"))
-  expect_equal(split$value, c(1.2, 1.3, NA), ignore_attr = TRUE)
-  expect_equal(attr(split, "source")$step_minutes, 15)
-  expect_match(preparation_notes(split$value)$detail, "3 rows")
+  expect_true(S7::S7_inherits(split, FlodeSeries))
+  expect_equal(split@readings$dateTime[2], as.POSIXct("2021-03-01 09:15", tz = "UTC"))
+  expect_equal(split@readings$value, c(1.2, 1.3, NA), ignore_attr = TRUE)
+  expect_equal(split@source$step_minutes, 15)
+  expect_match(preparation_notes(split@readings$value)$detail, "3 rows")
   iso <- read_hydro_series(write_csv(c("datetime,stage,q", "2021-03-01T09:00:00Z,0.3,2",
                                        "2021-03-01T09:15:00Z,0.3,2.5")))
-  expect_equal(iso$value, c(2, 2.5), ignore_attr = TRUE)
+  expect_equal(iso@readings$value, c(2, 2.5), ignore_attr = TRUE)
   named <- read_hydro_series(write_csv(c("datetime,stage,q", "01/03/2021 09:00,0.3,2",
                                          "01/03/2021 09:15,0.4,2.5")), value_col = "stage")
-  expect_equal(named$value, c(0.3, 0.4), ignore_attr = TRUE)
+  expect_equal(named@readings$value, c(0.3, 0.4), ignore_attr = TRUE)
   paired <- read_hydro_series(write_csv(c("date,time,rain", "2021-03-01,23:45,0.2",
                                           "2021-03-02,00:00,0.4")))
-  expect_equal(format(paired$time, "%d %H:%M"), c("01 23:45", "02 00:00"))
+  expect_equal(format(paired@readings$dateTime, "%d %H:%M"), c("01 23:45", "02 00:00"))
   bst <- read_hydro_series(write_csv(c("time,q", "2021-07-01 12:00,1", "2021-07-01 12:15,1")),
                            tz = "Europe/London")
-  expect_equal(bst$time[1], as.POSIXct("2021-07-01 11:00", tz = "UTC"))
-  expect_output(print(split), "3 rows")
+  expect_equal(bst@readings$dateTime[1], as.POSIXct("2021-07-01 11:00", tz = "UTC"))
+  expect_output(print(split), "data.table \\[3 ")
+})
+
+# Guards: a file's series is the object reach.io returns, so a function that takes one takes both
+test_that("read_hydro_series returns the class for the quantity named", {
+  file <- write_csv(c("time,q,Quality", "2021-03-01 09:00,1.2,Good",
+                      "2021-03-01 09:15,1.3,Suspect"))
+  flow <- read_hydro_series(file, parameter = "flow")
+  expect_true(S7::S7_inherits(flow, FlodeFlow_15min))
+  expect_equal(flow@readings$quality, c("Good", "Suspect"))
+  expect_equal(flow@source$value, "q")
+  expect_equal(c(flow@from_date, flow@to_date), c("2021-03-01", "2021-03-01"))
+  expect_true(is.na(read_hydro_series(file)@parameter))
+  expect_error(read_hydro_series(file, parameter = c("flow", "level")), "one string")
+  # The same series as a data frame lines up the same.
+  plain <- data.frame(time = flow@readings$dateTime, value = flow@readings$value)
+  expect_equal(align_series(flow = flow), align_series(flow = plain))
 })
 
 # Guards: a file whose times repeat or cannot be read is refused, not half-read
