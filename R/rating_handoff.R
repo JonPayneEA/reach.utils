@@ -177,6 +177,28 @@ record_summary <- function(rc) {
   structure(out, class = "pdm_record_summary")
 }
 
+#' @export
+print.pdm_record_summary <- function(x, ...) {
+  if (is.na(x$off_curve_share) && is.na(x$unknown_periods) && !length(x$revisions)) {
+    cat("Flow record: not checked\n")
+    return(invisible(x))
+  }
+  pct <- function(share) paste0(format(100 * share, digits = 2), "%")
+  many <- function(months) paste0(length(months), if (length(months) == 1L) " month" else " months")
+  lines <- c(
+    "revisions" = length(x$revisions),
+    "flow off the rating" = if (!is.na(x$off_curve_share)) pct(x$off_curve_share),
+    "flow above the rating's top" = if (!is.na(x$above_top_share)) pct(x$above_top_share),
+    "peaks above bankfull" = if (!is.na(x$bankfull_peaks)) x$bankfull_peaks,
+    "summer rises without rain" = many(x$dry_rise_months),
+    "winter rises without rain" = many(x$winter_rise_months),
+    "periods no rating fits" = if (!is.na(x$unknown_periods)) x$unknown_periods
+  )
+  cat("Flow record, checked against its rating\n")
+  cat(paste0("  ", format(names(lines)), "  ", lines, "\n"), sep = "")
+  invisible(x)
+}
+
 # How many of a record check's assessed periods fit no rating in the export (departing from
 # every known rating for more than its known_fit_share of their steps, 0.05 by default); NA
 # when the export was not given. A summary made already carries its own count.
