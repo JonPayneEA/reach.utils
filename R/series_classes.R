@@ -586,10 +586,12 @@ disagg_to_15min <- S7::new_generic("disagg_to_15min", "x")
                      to_date = x@to_date, disagg_method = method, source = x@source)
 }
 
+# nolint next: object_name_linter
 S7::method(disagg_to_15min, FlodePotEvap_Hourly) <- function(x, ...) {
   .split_pe(x, x@readings$dateTime, 4L, "uniform_hourly")
 }
 
+# nolint next: object_name_linter
 S7::method(disagg_to_15min, FlodePotEvap_Daily) <- function(x, ...) {
   tz <- attr(x@readings$dateTime, "tzone")
   tz <- if (is.null(tz) || !nzchar(tz[1])) "UTC" else tz[1]
@@ -630,9 +632,7 @@ S7::method(.s7_print, FlodePotEvapData) <- function(x, ...) {
                 "created_at")
 }
 
-# nolint next: object_name_linter
 S7::method(.s7_as_data_frame, FlodeHydroData) <- function(x, ...) as.data.frame(x@readings)
-# nolint next: object_name_linter
 S7::method(.s7_as_data_frame, FlodePotEvapData) <- function(x, ...) as.data.frame(x@readings)
 
 .onLoad <- function(libname, pkgname) S7::methods_register()
