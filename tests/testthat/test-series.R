@@ -31,7 +31,8 @@ test_that("read_hydro_series reads split, single and paired time columns", {
 
 # Guards: a file's series is the object reach.io returns, so a function that takes one takes both
 test_that("read_hydro_series returns the class for the quantity named", {
-  file <- write_csv(c("time,q,Quality", "2021-03-01 09:00,1.2,Good", "2021-03-01 09:15,1.3,Suspect"))
+  file <- write_csv(c("time,q,Quality", "2021-03-01 09:00,1.2,Good",
+                      "2021-03-01 09:15,1.3,Suspect"))
   flow <- read_hydro_series(file, parameter = "flow")
   expect_true(S7::S7_inherits(flow, FlodeFlow_15min))
   expect_equal(flow@readings$quality, c("Good", "Suspect"))

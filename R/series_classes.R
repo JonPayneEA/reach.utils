@@ -630,7 +630,9 @@ S7::method(.s7_print, FlodePotEvapData) <- function(x, ...) {
                 "created_at")
 }
 
+# nolint next: object_name_linter
 S7::method(.s7_as_data_frame, FlodeHydroData) <- function(x, ...) as.data.frame(x@readings)
+# nolint next: object_name_linter
 S7::method(.s7_as_data_frame, FlodePotEvapData) <- function(x, ...) as.data.frame(x@readings)
 
 .onLoad <- function(libname, pkgname) S7::methods_register()
