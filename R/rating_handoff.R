@@ -71,7 +71,8 @@ read_rating_handoff <- function(folder, time = NULL, step_hours = NULL) {
   }
   on_time <- function(path) {
     if (is.null(time) || is.null(path) || !file.exists(path)) return(NULL)
-    x <- read_hydro_series(path)
+    readings <- read_hydro_series(path)@readings
+    x <- list(time = readings$dateTime, value = readings$value)
     if (is.null(step_hours) || isTRUE(all.equal(step_hours, h$step_hours))) {
       return(x$value[match(as.numeric(time), as.numeric(x$time))])
     }

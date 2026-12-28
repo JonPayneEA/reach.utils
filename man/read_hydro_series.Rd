@@ -10,7 +10,8 @@ read_hydro_series(
   time_col = NULL,
   time_formats = .time_formats,
   tz = "UTC",
-  na_strings = c("", "NA", "NaN", "-", "---", "-9999")
+  na_strings = c("", "NA", "NaN", "-", "---", "-9999"),
+  parameter = NULL
 )
 }
 \arguments{
@@ -25,12 +26,17 @@ read_hydro_series(
 \item{tz}{Time zone of the times in the file. EA telemetry is in GMT all year: \code{"UTC"}.}
 
 \item{na_strings}{Strings read as missing.}
+
+\item{parameter}{What the file holds: \code{"rainfall"}, \code{"flow"}, \code{"level"}, \code{"pe"}, or another
+quantity such as \code{"temperature"}. It is not guessed: left out, the result does not say.}
 }
 \value{
-A \code{pdm_hydro_series}: a data frame of \code{time} (POSIXct, UTC) and \code{value}, with the
-file, the columns used and the median step in minutes as attribute \code{source}, and, where
-the file has a column named \code{quality} (or \code{quality_code}, \code{flag}), the codes as attribute
-\code{quality}, one a row.
+A series object of the same classes \code{reach.io} returns, for the quantity and the
+file's middle step: \link{FlodeFlow_15min} for 15-minute flow, and \link{FlodeSeries} where no class
+is named for the two. Its \verb{@readings} hold \code{dateTime} (POSIXct, UTC), \code{date}, \code{value},
+\code{measure_notation} (the file's name) and, where the file has a column named \code{quality} (or
+\code{quality_code}, \code{flag}), \code{quality}. \verb{@source} gives the file, the columns used and the step
+in minutes.
 }
 \description{
 Reads one series of rain, evaporation or flow from the layouts hydrometric exports use:
@@ -51,8 +57,8 @@ calibrate on a fraction of the record.
 \examples{
 f <- tempfile(fileext = ".csv")
 writeLines(c("year,month,day,hour,minute,flow", "2021,3,1,9,0,1.2", "2021,3,1,9,15,1.3"), f)
-read_hydro_series(f)
+read_hydro_series(f, parameter = "flow")
 }
 \seealso{
-\code{\link[=align_series]{align_series()}}, \code{reach.hydro::check_inputs()}
+\code{\link[=align_series]{align_series()}}, \code{\link[=as_data_table]{as_data_table()}}, \code{reach.hydro::check_inputs()}
 }
