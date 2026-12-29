@@ -56,9 +56,9 @@ write_word <- function(blocks, file, title, template = NULL, contents = TRUE) {
   .report_check(is.character(template) && length(template) == 1 && file.exists(template),
                 paste("There is no Word template at", template))
   pandoc <- .find_pandoc()
-  .report_check(!is.null(pandoc), paste(
-    "A Word document needs pandoc, and R cannot find it. RStudio has one: run this there, or",
-    "install pandoc from https://pandoc.org"))
+  .report_check(!is.null(pandoc),
+                paste("A Word document needs pandoc, and R cannot find it. RStudio has one: run",
+                      "this there, or install pandoc from https://pandoc.org"))
 
   work <- tempfile("word")
   dir.create(work)
@@ -167,13 +167,14 @@ has_pandoc <- function() !is.null(.find_pandoc())
     "</tbody></table>",
     if (!is.null(shown$more)) {
       paste0("<div custom-style=\"Note\"><p>", .html_escape(shown$more), "</p></div>")
-    })
+    }
+  )
 }
 
 # Each column's share of the page's width, which holds about 95 characters of table text. A column
-# asks for its longest cell, up to 45 characters. When that is too much for the page the columns that
-# can wrap give way, down to their longest word. A table with an empty column is there to be filled
-# in, so it takes the whole page.
+# asks for its longest cell, up to 45 characters. When that is too much for the page the columns
+# that can wrap give way, down to their longest word. A table with an empty column is there to be
+# filled in, so it takes the whole page.
 .word_widths <- function(cells, names, line = 95) {
   room <- 3
   each <- vapply(seq_along(cells), function(j) {

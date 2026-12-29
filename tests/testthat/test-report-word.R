@@ -39,7 +39,8 @@ test_that("write_word() writes each block in its own style, as plain text", {
   expect_identical(grep("^Title: ", got, value = TRUE), "Title: The title")
   expect_identical(grep("^Heading", got, value = TRUE), c("Heading1: 1First", "Heading2: 1.1Below"))
   for (line in c("A *plain* &lt;b&gt;line&lt;/b&gt; &amp; more_1.",
-                 "ToWrite: To write: Say what it means.", "Note: How to read it.", "Flagged: Look at this.", "Passed: This is well.",
+                 "ToWrite: To write: Say what it means.", "Note: How to read it.",
+                 "Flagged: Look at this.", "Passed: This is well.",
                  "Caption: The numbers", "Caption: A line")) {
     expect_true(any(grepl(line, got, fixed = TRUE)), info = line)
   }
