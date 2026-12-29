@@ -154,3 +154,13 @@ test_that("code keeps its lines, and names its language in the Markdown", {
   expect_identical(readLines(file.path(folder, "report.md")), c("```yaml", "a: 1", "b: <2>", "```"))
   expect_error(report_table(data.frame(a = 1), csv = "../a"), "csv must be a file name")
 })
+
+test_that("a prompt shows apart, and a fourth level of heading is taken", {
+  folder <- withr::local_tempdir()
+  file <- write_report(list(report_heading("Deep", 4), report_prompt("Say", "<why>.")), folder, "P")
+  html <- paste(readLines(file), collapse = "\n")
+  expect_match(html, "<h4 id=\"deep\">Deep</h4>", fixed = TRUE)
+  expect_match(html, "<p class=\"prompt\">To write: Say &lt;why&gt;.</p>", fixed = TRUE)
+  expect_true("> To write: Say <why>." %in% readLines(file.path(folder, "report.md")))
+  expect_error(report_heading("Too deep", 5), "1, 2, 3 or 4")
+})

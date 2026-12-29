@@ -2,3 +2,4 @@
 ^docs$
 ^LICENSE\.md$
 ^\.lintr$
+^data-raw$

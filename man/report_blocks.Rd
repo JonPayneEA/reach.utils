@@ -11,6 +11,7 @@
 \alias{report_figure}
 \alias{report_image}
 \alias{report_note}
+\alias{report_prompt}
 \title{Build a report from blocks}
 \usage{
 report_heading(text, level = 2L)
@@ -30,13 +31,15 @@ report_figure(name, draw, caption, width = 9, height = 4.5)
 report_image(file, caption)
 
 report_note(...)
+
+report_prompt(...)
 }
 \arguments{
 \item{text}{Text: one string, or several for a paragraph.}
 
-\item{level}{Heading level, 1 to 3.}
+\item{level}{Heading level, 1 to 4.}
 
-\item{...}{Strings joined with spaces into one paragraph or note.}
+\item{...}{Strings joined with spaces into one paragraph, note or prompt.}
 
 \item{items}{Character vector, one item each.}
 
@@ -72,7 +75,7 @@ blocks:
 }
 \details{
 \itemize{
-\item \code{report_heading()}: a section heading (level 1 for the title, 2 for a section, 3 below).
+\item \code{report_heading()}: a section heading (level 1 for the title, 2 for a section, 3 and 4 below).
 \item \code{report_text()}: a paragraph; several strings are joined with spaces.
 \item \code{report_list()}: a bulleted list, one item a string.
 \item \code{report_code()}: a block of code, or text to be shown as typed.
@@ -83,6 +86,8 @@ table is then also written to \verb{tables/<csv>.csv} beside the report.
 \item \code{report_figure()}: a plot, drawn by a function when the report is written.
 \item \code{report_image()}: a PNG already on disk, such as one a script has drawn.
 \item \code{report_note()}: a short line under a table or figure, saying how to read it.
+\item \code{report_prompt()}: what a person has still to write here. It shows apart from the rest, so none
+is missed.
 }
 
 Text is written as plain text: it is escaped, so it cannot break the page.
@@ -97,5 +102,5 @@ blocks <- list(
 write_report(blocks, tempfile("report"), "A short report")
 }
 \seealso{
-\code{\link[=write_report]{write_report()}}, \code{\link[=read_plot_notes]{read_plot_notes()}}
+\code{\link[=write_report]{write_report()}}, \code{\link[=write_word]{write_word()}}, \code{\link[=read_plot_notes]{read_plot_notes()}}
 }
