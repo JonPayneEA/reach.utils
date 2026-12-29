@@ -282,7 +282,8 @@ align_series <- function(..., dt = NULL, start = NULL, end = NULL) {
 #' With `from = "auto"`, the unit is worked out: for rain and evaporation, the annual total
 #' each depth unit implies is compared with a plausible range, and exactly one must fit; for
 #' flow, a mean above 200 is read as litres a second, as no river in Great Britain averages 200
-#' m3/s. From 100 to 200 it is read as m3/s with a warning, as it could be either. The guess is noted, with the totals it
+#' m3/s. From 100 to 200 it is read as m3/s with a warning, as it could be either. The guess is
+#' noted, with the totals it
 #' was based on, so a reviewer can check it. Prefer naming the unit when you know it.
 #'
 #' @param x Numeric series.
@@ -322,7 +323,7 @@ convert_units <- function(x, from, dt, quantity = c("rain", "pet", "flow"), plau
   if (quantity == "flow") {
     m <- mean(x, na.rm = TRUE)
     if (is.finite(m) && m > 100 && m <= 200) {
-      warning(sprintf(paste("The flow averages %.3g. It is read as m3/s, as a large river's would be.",
+      warning(sprintf(paste("The flow averages %.3g. It is read as m3/s, as a large river's is.",
                             "If it is litres a second, divide it by 1000 first, or name the unit",
                             "with from = \"ls\"."), m), call. = FALSE)
     }
