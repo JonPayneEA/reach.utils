@@ -11,7 +11,7 @@ water_year_seq(from_year, to_year, tz = "UTC", daily = FALSE)
 
 \item{to_year}{Integer. Last water year in the sequence.}
 
-\item{tz}{Time zone string. Default \code{"UTC"}.}
+\item{tz}{Time zone to show the times in. Default \code{"UTC"}. It does not move them.}
 
 \item{daily}{\code{TRUE} for daily values stamped at midnight: starts at 00:00.}
 }

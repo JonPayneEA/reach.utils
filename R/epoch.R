@@ -8,7 +8,7 @@
 #'
 #' @param year Integer. The year in which the water year begins (e.g. `2023`
 #'   for the October 2023 - September 2024 water year).
-#' @param tz Time zone string. Default `"UTC"`.
+#' @param tz Time zone to show the times in. Default `"UTC"`. It does not move them.
 #' @param daily `TRUE` for daily values stamped at midnight.
 #'
 #' @return A named list with elements `start` and `end`, both POSIXct.
@@ -32,7 +32,7 @@ water_year_bounds <- function(year, tz = "UTC", daily = FALSE) {
 #'
 #' @param from_year Integer. First water year in the sequence.
 #' @param to_year Integer. Last water year in the sequence.
-#' @param tz Time zone string. Default `"UTC"`.
+#' @param tz Time zone to show the times in. Default `"UTC"`. It does not move them.
 #' @param daily `TRUE` for daily values stamped at midnight: starts at 00:00.
 #'
 #' @return A POSIXct vector, one element per water year.
@@ -42,7 +42,10 @@ water_year_bounds <- function(year, tz = "UTC", daily = FALSE) {
 #' water_year_seq(2020, 2023)
 water_year_seq <- function(from_year, to_year, tz = "UTC", daily = FALSE) {
   years <- seq.int(from_year, to_year)
-  as.POSIXct(paste0(years, if (daily) "-10-01 00:00:00" else "-10-01 09:00:00"), tz = tz)
+  # The year turns at 09:00 GMT whatever zone it is shown in, as water_year() has it.
+  out <- as.POSIXct(paste0(years, if (daily) "-10-01 00:00:00" else "-10-01 09:00:00"), tz = "UTC")
+  attr(out, "tzone") <- tz
+  out
 }
 
 #' Split a datetime vector (and optional values) by water year

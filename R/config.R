@@ -241,8 +241,9 @@ config_from_env <- function(prefix) {
 #' Expand relative paths in a config list
 #'
 #' Walks a config list recursively and resolves any character value that looks
-#' like a relative path (contains `/` and is not a URL or absolute path)
-#' against `base_dir`. Values that do not look like paths are left unchanged.
+#' like a relative path against `base_dir`: it contains `/`, and is not an absolute path (`/srv`,
+#' `C:/data`, `~/data`), an address (`https://`, `s3://`, `dbfs:/`), a date (`09/12/2024`) or a unit
+#' (`m3/s`). Other values are left unchanged. Start a path with `./` to have it always expanded.
 #'
 #' @param cfg A named list, typically from [load_config()].
 #' @param base_dir The base directory to resolve relative paths against.
@@ -272,9 +273,16 @@ expand_config_paths <- function(cfg, base_dir = getwd()) {
   }
 }
 
+# A unit with one slash: m3/s, mm/day, ug/l.
+.unit_pattern <- paste0("^([mckun]?m[23]?|m\\^[23]|M?l|[mukn]?g|t|kW|MJ)/",
+                        "(s|sec|min|h|hr|hour|d|day|month|yr|year|a|step|l|m[23]?|km2?|ha)$")
+
 .is_relative_path <- function(x) {
   grepl("^\\./|^\\.\\./", x) ||
     (grepl("/", x, fixed = TRUE) &&
-       !grepl("^https?://", x) &&
-       !grepl("^/", x))
+       # An address or a drive letter, then a root or a home folder
+       !grepl("^[A-Za-z][A-Za-z0-9+.-]*:", x) &&
+       !grepl("^[/~\\\\]", x) &&
+       !grepl("^[0-9]{1,4}/[0-9]{1,2}/[0-9]{1,4}( |$)", x) &&
+       !grepl(.unit_pattern, x))
 }

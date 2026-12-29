@@ -57,7 +57,8 @@ preparation_notes <- function(x) {
 
 .time_formats <- c("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%SZ",
                    "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M",
-                   "%d-%m-%Y %H:%M", "%Y/%m/%d %H:%M", "%Y-%m-%d", "%d/%m/%Y")
+                   "%d-%m-%Y %H:%M", "%Y/%m/%d %H:%M", "%Y-%m-%d", "%d/%m/%Y",
+                   "%d/%m/%y %H:%M:%S", "%d/%m/%y %H:%M", "%d/%m/%y")
 
 .time_parts <- list(year = c("year", "years", "yr"), month = c("month", "months", "mon"),
                     day = c("day", "days"), hour = c("hour", "hours", "hr", "hrs"),
@@ -71,7 +72,8 @@ preparation_notes <- function(x) {
 #' - **Split date columns**: year, month and day columns, with hour, minute and second if
 #'   present, in any of their usual spellings (`hour` or `hours`, `min` or `minute`).
 #' - **One time column**, or a date column and a time column side by side, in any of the
-#'   common formats (`2021-03-01 09:15`, `01/03/2021 09:15`, ISO 8601 and others).
+#'   common formats (`2021-03-01 09:15`, `01/03/2021 09:15`, ISO 8601 and others). A time with
+#'   an offset, such as `2021-07-01T09:15:00+01:00`, is turned into UTC.
 #'
 #' The value is the last numeric column unless named. Times are read in `tz` and returned in
 #' UTC. Rows whose time cannot be read are dropped, and a file whose timestamps repeat is
@@ -182,10 +184,16 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   if (!pair) time_col <- time_col[1]
   stamp <- if (pair) paste(text(d[[time_col[1]]]), text(d[[time_col[2]]])) else
     text(d[[time_col]])
+  split <- .split_offset(stamp)
   for (f in formats) {
-    t <- as.POSIXct(stamp, format = f, tz = tz)
+    t <- .read_stamps(split$text, f, tz)
     if (mean(!is.na(t)) > 0.99) {
-      return(list(time = .as_utc_clock(t, tz), columns = time_col))
+      time <- .as_utc_clock(t, tz)
+      # A stamp that gives its own offset needs no time zone.
+      if (any(split$has)) {
+        time[split$has] <- (.read_stamps(split$text, f, "UTC") - split$offset)[split$has]
+      }
+      return(list(time = time, columns = time_col))
     }
   }
   stop(sprintf("Cannot read the times in %s, for example '%s'. Add their format to time_formats",
@@ -273,7 +281,8 @@ align_series <- function(..., dt = NULL, start = NULL, end = NULL) {
 #'
 #' With `from = "auto"`, the unit is worked out: for rain and evaporation, the annual total
 #' each depth unit implies is compared with a plausible range, and exactly one must fit; for
-#' flow, a mean above 100 is read as litres a second. The guess is noted, with the totals it
+#' flow, a mean above 200 is read as litres a second, as no river in Great Britain averages 200
+#' m3/s. From 100 to 200 it is read as m3/s with a warning, as it could be either. The guess is noted, with the totals it
 #' was based on, so a reviewer can check it. Prefer naming the unit when you know it.
 #'
 #' @param x Numeric series.
@@ -312,8 +321,13 @@ convert_units <- function(x, from, dt, quantity = c("rain", "pet", "flow"), plau
 .guess_units <- function(x, dt, quantity, plausible) {
   if (quantity == "flow") {
     m <- mean(x, na.rm = TRUE)
-    return(list(unit = if (m > 100) "ls" else "m3s",
-                why = sprintf("mean %.3g, %s 100", m, if (m > 100) "above" else "not above")))
+    if (is.finite(m) && m > 100 && m <= 200) {
+      warning(sprintf(paste("The flow averages %.3g. It is read as m3/s, as a large river's would be.",
+                            "If it is litres a second, divide it by 1000 first, or name the unit",
+                            "with from = \"ls\"."), m), call. = FALSE)
+    }
+    return(list(unit = if (isTRUE(m > 200)) "ls" else "m3s",
+                why = sprintf("mean %.3g, %s 200", m, if (isTRUE(m > 200)) "above" else "not above")))
   }
   per_step <- mean(x, na.rm = TRUE) * 8766 / dt
   factor <- c(mm_per_step = 1, mm_per_hour = dt, mm_per_day = dt / 24)
