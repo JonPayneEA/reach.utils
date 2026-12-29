@@ -33,5 +33,5 @@ Given \code{summary}, the blocks marked with \code{\link[=in_summary]{in_summary
 with a closing line pointing to the report.
 }
 \seealso{
-\link{report_blocks}, \code{\link[=in_summary]{in_summary()}}
+\link{report_blocks}, \code{\link[=in_summary]{in_summary()}}, and \code{\link[=write_word]{write_word()}} for a document to edit
 }

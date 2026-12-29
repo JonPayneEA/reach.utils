@@ -98,10 +98,10 @@
 .report_css <- "
 :root { --ink: #1d2730; --muted: #5b6770; --rule: #d7dde2; --head: #236b83;
   --ok: #2f6b2f; --okbg: #e9f3e6; --bad: #a12a2a; --badbg: #f8e6e6; --bg: #ffffff;
-  --code: #f4f6f8; }
+  --code: #f4f6f8; --todo: #fff6dc; }
 @media (prefers-color-scheme: dark) { :root { --ink: #e3e8ec; --muted: #9aa7b0;
   --rule: #3a4650; --head: #7cc0d8; --ok: #9fd39a; --okbg: #1f3320; --bad: #f0a0a0;
-  --badbg: #3a1f1f; --bg: #12181d; --code: #1c252c; } img { background: #fff; } }
+  --badbg: #3a1f1f; --bg: #12181d; --code: #1c252c; --todo: #3a3115; } img { background: #fff; } }
 body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink);
   background: var(--bg); max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 1.7em; margin-bottom: 0.2em; }
@@ -124,6 +124,7 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
 .alert { padding: 10px 14px; border-radius: 4px; margin: 12px 0; font-weight: 600; }
 .ok { background: var(--okbg); color: var(--ok); }
 .bad { background: var(--badbg); color: var(--bad); }
+.prompt { background: var(--todo); border-left: 4px solid #e0a100; padding: 8px 14px; }
 @media print { body { max-width: none; } h2 { break-after: avoid; }
   figure { break-inside: avoid; }
   figure img { max-height: 170mm; width: auto; max-width: 100%; } }
@@ -186,6 +187,7 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
     heading = sprintf("<h%d id=\"%s\">%s</h%d>", block$level, block$id,
                       .html_escape(block$text), block$level),
     note = paste0("<p class=\"note\">", .html_escape(block$text), "</p>"),
+    prompt = paste0("<p class=\"prompt\">To write: ", .html_escape(block$text), "</p>"),
     contents = .html_contents(block$items),
     paragraph = paste0("<p>", .html_escape(block$text), "</p>"),
     list = paste0("<ul>", paste0("<li>", .html_escape(block$items), "</li>", collapse = ""),
@@ -242,6 +244,7 @@ pre { background: var(--code); padding: 12px; overflow-x: auto; font-size: 0.85e
 .md_block <- function(block) {
   switch(block$kind,
     note = paste0("*", block$text, "*"),
+    prompt = paste0("> To write: ", block$text),
     contents = .md_contents(block$items),
     heading = paste(strrep("#", block$level), block$text),
     paragraph = block$text,

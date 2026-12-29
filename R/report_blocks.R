@@ -4,7 +4,7 @@
 #' with every figure embedded so it can be emailed or archived, and as Markdown beside it. The
 #' blocks:
 #'
-#' - `report_heading()`: a section heading (level 1 for the title, 2 for a section, 3 below).
+#' - `report_heading()`: a section heading (level 1 for the title, 2 for a section, 3 and 4 below).
 #' - `report_text()`: a paragraph; several strings are joined with spaces.
 #' - `report_list()`: a bulleted list, one item a string.
 #' - `report_code()`: a block of code, or text to be shown as typed.
@@ -15,11 +15,13 @@
 #' - `report_figure()`: a plot, drawn by a function when the report is written.
 #' - `report_image()`: a PNG already on disk, such as one a script has drawn.
 #' - `report_note()`: a short line under a table or figure, saying how to read it.
+#' - `report_prompt()`: what a person has still to write here. It shows apart from the rest, so none
+#'   is missed.
 #'
 #' Text is written as plain text: it is escaped, so it cannot break the page.
 #'
 #' @param text Text: one string, or several for a paragraph.
-#' @param level Heading level, 1 to 3.
+#' @param level Heading level, 1 to 4.
 #' @param items Character vector, one item each.
 #' @param table A data frame.
 #' @param language The code's language, for the Markdown copy, such as `"yaml"`.
@@ -32,7 +34,7 @@
 #' @param draw A function of no arguments that draws the figure.
 #' @param width,height Figure size in inches.
 #' @param file Path of an existing PNG file.
-#' @param ... Strings joined with spaces into one paragraph or note.
+#' @param ... Strings joined with spaces into one paragraph, note or prompt.
 #' @return A block: a list for [write_report()].
 #' @examples
 #' blocks <- list(
@@ -42,7 +44,7 @@
 #'   report_figure("line", function() plot(1:10), "A line", width = 5, height = 3)
 #' )
 #' write_report(blocks, tempfile("report"), "A short report")
-#' @seealso [write_report()], [read_plot_notes()]
+#' @seealso [write_report()], [write_word()], [read_plot_notes()]
 #' @name report_blocks
 NULL
 
@@ -50,7 +52,7 @@ NULL
 #' @export
 report_heading <- function(text, level = 2L) {
   .report_check(is.character(text) && length(text) == 1, "text must be one string")
-  .report_check(level %in% 1:3, "level must be 1, 2 or 3")
+  .report_check(level %in% 1:4, "level must be 1, 2, 3 or 4")
   list(kind = "heading", text = text, level = as.integer(level))
 }
 
@@ -117,6 +119,23 @@ report_note <- function(...) {
   text <- unlist(list(...))
   .report_check(is.character(text) && length(text) > 0, "text must be strings")
   list(kind = "note", text = paste(text, collapse = " "))
+}
+
+#' @rdname report_blocks
+#' @export
+report_prompt <- function(...) {
+  text <- unlist(list(...))
+  .report_check(is.character(text) && length(text) > 0, "text must be strings")
+  list(kind = "prompt", text = paste(text, collapse = " "))
+}
+
+# The blocks without the NULLs, once they are known to be blocks.
+.checked_blocks <- function(blocks) {
+  blocks <- Filter(Negate(is.null), blocks)
+  .report_check(is.list(blocks) && length(blocks) > 0 &&
+                  all(vapply(blocks, function(b) is.list(b) && !is.null(b$kind), logical(1))),
+                "blocks must be a list of report blocks")
+  blocks
 }
 
 # Stops with a plain message, no call, unless `ok` is TRUE.
@@ -199,13 +218,10 @@ in_summary <- function(x) {
 #' @param pdf `TRUE` to write `report.pdf` too. This needs the pagedown package and Chrome;
 #'   without them it warns and carries on.
 #' @return The path of `report.html`, invisibly.
-#' @seealso [report_blocks], [in_summary()]
+#' @seealso [report_blocks], [in_summary()], and [write_word()] for a document to edit
 #' @export
 write_report <- function(blocks, folder, title, summary = NULL, svg = FALSE, pdf = FALSE) {
-  blocks <- Filter(Negate(is.null), blocks)
-  .report_check(is.list(blocks) && length(blocks) > 0 &&
-                  all(vapply(blocks, function(b) is.list(b) && !is.null(b$kind), logical(1))),
-                "blocks must be a list of report blocks")
+  blocks <- .checked_blocks(blocks)
   .report_check(is.character(title) && length(title) == 1, "title must be one string")
   .report_check(is.null(summary) || (is.character(summary) && length(summary) == 1 &&
                                        grepl("\\.md$", summary) && basename(summary) == summary),
