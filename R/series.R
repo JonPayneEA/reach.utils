@@ -323,12 +323,13 @@ convert_units <- function(x, from, dt, quantity = c("rain", "pet", "flow"), plau
   if (quantity == "flow") {
     m <- mean(x, na.rm = TRUE)
     if (is.finite(m) && m > 100 && m <= 200) {
-      warning(sprintf(paste("The flow averages %.3g. It is read as m3/s, as a large river's is.",
+      warning(sprintf(paste("The flow averages %.3g. It is read as m3/s, as a large river's.",
                             "If it is litres a second, divide it by 1000 first, or name the unit",
                             "with from = \"ls\"."), m), call. = FALSE)
     }
-    return(list(unit = if (isTRUE(m > 200)) "ls" else "m3s",
-                why = sprintf("mean %.3g, %s 200", m, if (isTRUE(m > 200)) "above" else "not above")))
+    large <- isTRUE(m > 200)
+    return(list(unit = if (large) "ls" else "m3s",
+                why = sprintf("mean %.3g, %s 200", m, if (large) "above" else "not above")))
   }
   per_step <- mean(x, na.rm = TRUE) * 8766 / dt
   factor <- c(mm_per_step = 1, mm_per_hour = dt, mm_per_day = dt / 24)

@@ -51,7 +51,10 @@ test_that("only relative paths are expanded", {
                "/srv/x", "https://a/b", "m3/s", "mm/day", "ug/l", "09/12/2024", "2024/12/09 09:00")
   expect_identical(expand_config_paths(stay, "/proj"), stay)
   go <- list("data/x.csv", "data/raw", "../x/y", "./m3/s", "m/s2/x", "rain/2024/12")
-  expect_true(all(vapply(expand_config_paths(go, "/proj"), startsWith, TRUE, prefix = "/") ))
+  # The end is checked, as Windows puts a drive in front.
+  went <- gsub("\\", "/", unlist(expand_config_paths(go, "/proj")), fixed = TRUE)
+  expect_true(all(endsWith(went, c("/proj/data/x.csv", "/proj/data/raw", "/x/y", "/proj/m3/s",
+                                   "/proj/m/s2/x", "/proj/rain/2024/12"))))
 })
 
 # Guard: only the last of two runs kept
