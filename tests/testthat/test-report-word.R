@@ -48,8 +48,10 @@ test_that("write_word() writes each block in its own style, as plain text", {
   expect_identical(lengths(regmatches(xml, gregexpr("<w:tr>", xml))), 3L)
   expect_match(xml, "<w:drawing>", fixed = TRUE)
   expect_match(xml, "Contents", fixed = TRUE)
-  # The styles are this package's: A4 paper.
-  expect_match(xml, "w:w=\"11906\" w:h=\"16838\"", fixed = TRUE)
+  # The styles are this package's: A4 paper. Versions of pandoc differ in the attributes' order.
+  paper <- regmatches(xml, regexpr("<w:pgSz[^>]*>", xml))
+  expect_match(paper, "w:w=\"11906\"", fixed = TRUE)
+  expect_match(paper, "w:h=\"16838\"", fixed = TRUE)
 })
 
 test_that("write_word() never overwrites a document", {
