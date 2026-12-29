@@ -46,7 +46,8 @@ Reads one series of rain, evaporation or flow from the layouts hydrometric expor
 \item \strong{Split date columns}: year, month and day columns, with hour, minute and second if
 present, in any of their usual spellings (\code{hour} or \code{hours}, \code{min} or \code{minute}).
 \item \strong{One time column}, or a date column and a time column side by side, in any of the
-common formats (\verb{2021-03-01 09:15}, \verb{01/03/2021 09:15}, ISO 8601 and others).
+common formats (\verb{2021-03-01 09:15}, \verb{01/03/2021 09:15}, ISO 8601 and others). A time with
+an offset, such as \verb{2021-07-01T09:15:00+01:00}, is turned into UTC.
 }
 
 The value is the last numeric column unless named. Times are read in \code{tz} and returned in

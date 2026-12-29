@@ -31,6 +31,9 @@ as_utc <- function(x, fmt = NULL) {
 #' commonly encountered in Environment Agency hydrometric data, falling back
 #' gracefully if a format does not match.
 #'
+#' A two-digit year is read as 1969 to 2068. A time with an offset from UTC, such as
+#' `2024-07-01T10:00:00+01:00`, is turned into UTC. A time marked am or pm is not read.
+#'
 #' @param x A character vector of datetime strings.
 #'
 #' @return A POSIXct vector in UTC. Values that could not be parsed are `NA`.
@@ -48,18 +51,23 @@ parse_datetime <- function(x) {
     "%d/%m/%Y %H:%M:%S",
     "%d/%m/%Y %H:%M",
     "%d/%m/%Y",
-    "%Y-%m-%d"
+    "%Y-%m-%d",
+    "%d/%m/%y %H:%M:%S",
+    "%d/%m/%y %H:%M",
+    "%d/%m/%y"
   )
+  stamp <- .split_offset(x)
 
   result <- rep(as.POSIXct(NA, tz = "UTC"), length(x))
 
   for (fmt in ea_formats) {
     missing_idx <- which(is.na(result))
     if (length(missing_idx) == 0L) break
-    attempt <- as.POSIXct(strptime(x[missing_idx], format = fmt, tz = "UTC"))
+    attempt <- .read_stamps(stamp$text[missing_idx], fmt, "UTC")
     parsed_idx <- which(!is.na(attempt))
     result[missing_idx[parsed_idx]] <- attempt[parsed_idx]
   }
+  result <- result - stamp$offset
 
   n_fail <- sum(is.na(result))
   if (n_fail > 0) {
@@ -68,6 +76,31 @@ parse_datetime <- function(x) {
     )
   }
   result
+}
+
+# Times read in one format. strptime() ignores what is left over, so it would take 01/02/20 for the
+# year 20, and drop a "pm": those are missing instead.
+.read_stamps <- function(text, format, tz) {
+  t <- as.POSIXct(text, format = format, tz = tz)
+  year <- as.POSIXlt(t)$year + 1900
+  t[which(year < 1000)] <- NA
+  t[grepl("[0-9]\\s*[ap]\\.?m\\.?$", text, ignore.case = TRUE)] <- NA
+  t
+}
+
+# Stamps without their offset from UTC, and the offset of each in seconds: 0 where there is none.
+.split_offset <- function(x) {
+  x <- as.character(x)
+  pattern <- "(:[0-9]{2}(\\.[0-9]+)?)\\s?([+-])([0-9]{2}):?([0-9]{2})$"
+  has <- grepl(pattern, x)
+  offset <- numeric(length(x))
+  if (any(has)) {
+    part <- function(i) sub(paste0("^.*", pattern), paste0("\\", i), x[has])
+    offset[has] <- ifelse(part(3) == "-", -1, 1) *
+      (3600 * as.numeric(part(4)) + 60 * as.numeric(part(5)))
+    x[has] <- sub(pattern, "\\1", x[has])
+  }
+  list(text = x, offset = offset, has = has)
 }
 
 #' Floor a datetime vector to a given time unit

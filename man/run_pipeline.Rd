@@ -11,7 +11,8 @@ run_pipeline(path)
 }
 \value{
 A named list of each activity's return value, named
-\verb{<package>::<name>} in run order. Returned invisibly.
+\verb{<package>::<name>} in run order, \code{NULL} for one that returns nothing. A second run of the same
+activity is \verb{<package>::<name> (2)}, and so on. Returned invisibly.
 }
 \description{
 Loads a pipeline YAML config, resolves a shared \code{global} block, then

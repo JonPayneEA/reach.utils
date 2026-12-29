@@ -17,6 +17,10 @@ Attempts to parse datetime strings using a prioritised list of formats
 commonly encountered in Environment Agency hydrometric data, falling back
 gracefully if a format does not match.
 }
+\details{
+A two-digit year is read as 1969 to 2068. A time with an offset from UTC, such as
+\verb{2024-07-01T10:00:00+01:00}, is turned into UTC. A time marked am or pm is not read.
+}
 \examples{
 parse_datetime("2024-01-15T06:00:00Z")
 parse_datetime("15/01/2024 06:00")

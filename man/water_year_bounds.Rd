@@ -10,7 +10,7 @@ water_year_bounds(year, tz = "UTC", daily = FALSE)
 \item{year}{Integer. The year in which the water year begins (e.g. \code{2023}
 for the October 2023 - September 2024 water year).}
 
-\item{tz}{Time zone string. Default \code{"UTC"}.}
+\item{tz}{Time zone to show the times in. Default \code{"UTC"}. It does not move them.}
 
 \item{daily}{\code{TRUE} for daily values stamped at midnight.}
 }

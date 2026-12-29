@@ -17,8 +17,9 @@ A config list with relative path values expanded to absolute paths.
 }
 \description{
 Walks a config list recursively and resolves any character value that looks
-like a relative path (contains \code{/} and is not a URL or absolute path)
-against \code{base_dir}. Values that do not look like paths are left unchanged.
+like a relative path against \code{base_dir}: it contains \code{/}, and is not an absolute path (\verb{/srv},
+\verb{C:/data}, \verb{~/data}), an address (\verb{https://}, \verb{s3://}, \verb{dbfs:/}), a date (\code{09/12/2024}) or a unit
+(\code{m3/s}). Other values are left unchanged. Start a path with \verb{./} to have it always expanded.
 }
 \examples{
 cfg <- list(input = "./data/flow.csv", db = list(host = "localhost"))

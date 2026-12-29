@@ -30,7 +30,8 @@
 #' @param path Path to a pipeline YAML config file.
 #'
 #' @return A named list of each activity's return value, named
-#'   `<package>::<name>` in run order. Returned invisibly.
+#'   `<package>::<name>` in run order, `NULL` for one that returns nothing. A second run of the same
+#'   activity is `<package>::<name> (2)`, and so on. Returned invisibly.
 #' @export
 #'
 #' @examples
@@ -57,8 +58,13 @@ run_pipeline <- function(path) {
   # aborts before any earlier activity has run.
   plan <- lapply(activities, .resolve_activity, global = global)
 
-  results <- list()
-  for (step in plan) {
+  keys <- vapply(plan, function(step) step$key, character(1))
+  # An activity run more than once is numbered from its second run: a::b, a::b (2).
+  run <- stats::ave(seq_along(keys), keys, FUN = seq_along)
+  keys <- paste0(keys, ifelse(run > 1L, sprintf(" (%d)", run), ""))
+  results <- stats::setNames(vector("list", length(plan)), keys)
+  for (i in seq_along(plan)) {
+    step <- plan[[i]]
     log_section(step$key)
     log_info("Starting activity {.val {step$key}}")
     result <- tryCatch(
@@ -70,7 +76,7 @@ run_pipeline <- function(path) {
         )
       }
     )
-    results[[step$key]] <- result
+    if (!is.null(result)) results[[i]] <- result
     log_info("Completed activity {.val {step$key}}")
   }
 
