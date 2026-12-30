@@ -17,7 +17,8 @@ read_hydro_series(
 \arguments{
 \item{file}{Path of the CSV file.}
 
-\item{value_col}{Name of the value column; by default the last numeric column.}
+\item{value_col}{Name of the value column; by default the last numeric column, or \code{Value} in a
+WISKI export.}
 
 \item{time_col}{Name of the time column, or of a date and a time column; by default found.}
 
@@ -48,10 +49,12 @@ present, in any of their usual spellings (\code{hour} or \code{hours}, \code{min
 \item \strong{One time column}, or a date column and a time column side by side, in any of the
 common formats (\verb{2021-03-01 09:15}, \verb{01/03/2021 09:15}, ISO 8601 and others). A time with
 an offset, such as \verb{2021-07-01T09:15:00+01:00}, is turned into UTC.
+\item \strong{WISKI's own CSV export}, with its lines of station details above the headings. The value is
+the column headed \code{Value}, and commas in the remarks do no harm.
 }
 
-The value is the last numeric column unless named. Times are read in \code{tz} and returned in
-UTC. Rows whose time cannot be read are dropped, and a file whose timestamps repeat is
+Otherwise the value is the last numeric column unless named. Times are read in \code{tz} and returned
+in UTC. Rows whose time cannot be read are dropped, and a file whose timestamps repeat is
 refused: repeats mean a time column was missed, and keeping one value per time would
 calibrate on a fraction of the record.
 }

@@ -75,13 +75,17 @@ preparation_notes <- function(x) {
 #'   common formats (`2021-03-01 09:15`, `01/03/2021 09:15`, ISO 8601 and others). A time with
 #'   an offset, such as `2021-07-01T09:15:00+01:00`, is turned into UTC.
 #'
-#' The value is the last numeric column unless named. Times are read in `tz` and returned in
-#' UTC. Rows whose time cannot be read are dropped, and a file whose timestamps repeat is
+#' - **WISKI's own CSV export**, with its lines of station details above the headings. The value is
+#'   the column headed `Value`, and commas in the remarks do no harm.
+#'
+#' Otherwise the value is the last numeric column unless named. Times are read in `tz` and returned
+#' in UTC. Rows whose time cannot be read are dropped, and a file whose timestamps repeat is
 #' refused: repeats mean a time column was missed, and keeping one value per time would
 #' calibrate on a fraction of the record.
 #'
 #' @param file Path of the CSV file.
-#' @param value_col Name of the value column; by default the last numeric column.
+#' @param value_col Name of the value column; by default the last numeric column, or `Value` in a
+#'   WISKI export.
 #' @param time_col Name of the time column, or of a date and a time column; by default found.
 #' @param time_formats Formats to try, in order; the first that reads 99% of the times is used.
 #' @param tz Time zone of the times in the file. EA telemetry is in GMT all year: `"UTC"`.
@@ -108,7 +112,12 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
          paste("File not found:", file))
   .check(is.null(parameter) || (is.character(parameter) && length(parameter) == 1L),
          "parameter must be one string, such as \"flow\"")
-  d <- data.table::fread(file, na.strings = na_strings)
+  wiski <- .wiski_header(file)
+  d <- if (length(wiski)) {
+    .read_wiski_csv(file, wiski, na_strings)
+  } else {
+    data.table::fread(file, na.strings = na_strings)
+  }
   lower <- tolower(names(d))
   split <- vapply(.time_parts, function(v) any(v %in% lower), logical(1))
   read <- if (is.null(time_col) && all(split[c("year", "month", "day")])) {
@@ -117,6 +126,7 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
     .read_time_column(d, lower, time_col, time_formats, tz, basename(file))
   }
   numeric <- names(d)[vapply(d, is.numeric, logical(1)) & !names(d) %in% read$columns]
+  if (length(wiski)) value_col <- value_col %||% grep("^value", names(d), TRUE, value = TRUE)[1]
   value_col <- value_col %||% utils::tail(numeric, 1)
   .check(length(value_col) == 1L && value_col %in% names(d),
          paste("No value column in", basename(file), "; name it with value_col"))
@@ -144,6 +154,35 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   ))
   names(out)[names(out) == "time"] <- "dateTime"
   hydro_series(out, parameter = parameter, measure_notation = basename(file), source = source)
+}
+
+# The line with the headings in a CSV that WISKI exports, below the station's details; none if the
+# file is not one.
+.wiski_header <- function(file, look = 60L) {
+  top <- readLines(file, n = look, warn = FALSE)
+  at <- grep("^\"?time ?stamp\"?,", top, ignore.case = TRUE, useBytes = TRUE)
+  at[at > 1L][seq_len(min(1L, sum(at > 1L)))]
+}
+
+# A WISKI export's readings. Its remarks come last and can hold commas, so they are cut off. The
+# units in the headings are not always UTF-8.
+.read_wiski_csv <- function(file, header, na_strings) {
+  lines <- iconv(readLines(file, warn = FALSE), "UTF-8", "UTF-8", sub = "?")
+  heading <- trimws(gsub("\"", "", strsplit(lines[header], ",", fixed = TRUE)[[1L]]))
+  body <- lines[-seq_len(header)]
+  body <- body[nzchar(trimws(body))]
+  .check(length(body) > 0L, paste(basename(file), "has headings but no readings"))
+  if (tolower(utils::tail(heading, 1L)) == "remarks") {
+    heading <- heading[-length(heading)]
+    keep <- sprintf("^((?:[^,]*,){%d}[^,]*),.*$", length(heading) - 1L)
+    body <- sub(keep, "\\1", body, perl = TRUE)
+  }
+  d <- data.table::fread(text = c(paste(heading, collapse = ","), body), na.strings = na_strings,
+                         header = TRUE, sep = ",", fill = TRUE)
+  # A value column with nothing but blanks is not read as numbers.
+  value <- grep("^value", names(d), ignore.case = TRUE)[1L]
+  if (!is.na(value) && is.logical(d[[value]])) d[[value]] <- as.numeric(d[[value]])
+  d
 }
 
 # Times read in a zone, as the same clock readings in UTC (the series is kept in UTC, a time
