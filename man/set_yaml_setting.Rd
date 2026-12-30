@@ -12,7 +12,8 @@ set_yaml_setting(file, key, value, group = NULL)
 \item{key}{The setting's name.}
 
 \item{value}{A number, text, \code{TRUE} or \code{FALSE}; a vector of them; or a list of vectors, such as
-several pairs of dates. \code{NULL} and \code{NA} write \code{null}.}
+several pairs of dates, or of named lists, such as \code{list(list(name = "Alert", value = 12))}.
+\code{NULL} and \code{NA} write \code{null}.}
 
 \item{group}{The heading a missing key is added under, such as \code{"data"}; \code{NULL} for the top
 level.}
