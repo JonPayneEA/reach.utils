@@ -11,7 +11,8 @@
 #' @param file The settings file's path.
 #' @param key The setting's name.
 #' @param value A number, text, `TRUE` or `FALSE`; a vector of them; or a list of vectors, such as
-#'   several pairs of dates. `NULL` and `NA` write `null`.
+#'   several pairs of dates, or of named lists, such as `list(list(name = "Alert", value = 12))`.
+#'   `NULL` and `NA` write `null`.
 #' @param group The heading a missing key is added under, such as `"data"`; `NULL` for the top
 #'   level.
 #' @return The file's path, invisibly.
@@ -72,7 +73,7 @@ set_yaml_setting <- function(file, key, value, group = NULL) {
 # vectors as [a, b], NULL and NA as null.
 .yml_value <- function(x) {
   refused <- paste("A setting set here must be a number, text, TRUE or FALSE, a vector of",
-                   "them, or a list of vectors")
+                   "them, or a list of vectors or of named lists of them")
   .check(is.null(x) || is.list(x) || is.atomic(x), refused)
   if (is.null(x) || (length(x) == 1 && is.na(x))) return("null")
   one <- function(v) {
@@ -86,8 +87,16 @@ set_yaml_setting <- function(file, key, value, group = NULL) {
   }
   # A list of vectors, such as a window of blocks: list(c("2010-10-01", "2012-09-30"), ...)
   if (is.list(x)) {
-    .check(all(vapply(x, is.atomic, TRUE)), refused)
-    each <- vapply(x, function(v) .yml_value(I(v)), "")
+    # A named list, such as list(name = "Alert", value = 12), is written {name: "Alert", value: 12}.
+    entry <- function(v) {
+      is.list(v) && length(v) > 0L && !is.null(names(v)) && all(nzchar(names(v))) &&
+        all(vapply(v, function(e) is.null(e) || is.atomic(e), TRUE))
+    }
+    .check(all(vapply(x, function(v) is.atomic(v) || entry(v), TRUE)), refused)
+    each <- vapply(x, function(v) {
+      if (!is.list(v)) return(.yml_value(I(v)))
+      paste0("{", paste0(names(v), ": ", vapply(v, .yml_value, ""), collapse = ", "), "}")
+    }, "")
     return(paste0("[", paste(each, collapse = ", "), "]"))
   }
   if (length(x) == 1 && !inherits(x, "AsIs")) return(one(x))
