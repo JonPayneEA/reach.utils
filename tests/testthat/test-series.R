@@ -54,6 +54,35 @@ test_that("read_hydro_series refuses repeated or unreadable times", {
 })
 
 # Guards: alignment keeps the shared period, leaves missing steps missing and notes coarse steps
+test_that("read_hydro_series reads a CSV that WISKI exports", {
+  # The layout has 15 lines of details, then headings, then readings with free text at the end.
+  details <- c("Station Site,Made up", "Station Number,0123", paste0("Detail ", 3:15, ",---"))
+  f <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c(details,
+               "Time stamp,Value [m],State of value,Interpolation,Absolute value,Tags,Remarks",
+               "01/10/2020 00:00:00,0.51,G,101,21.51,,",
+               "01/10/2020 00:15:00,---,M,101,---,,\"Weed, cut",
+               "13/10/2020 00:00:00,0.53,G,101,21.53,,moved, checked, and logged"), f)
+  x <- read_hydro_series(f, parameter = "level")
+  expect_equal(as.numeric(x@readings$value), c(0.51, NA, 0.53))
+  expect_equal(x@readings$dateTime[c(1, 3)], as.POSIXct(c("2020-10-01", "2020-10-13"), tz = "UTC"))
+  expect_identical(x@source$value, "Value [m]")
+
+  # Flow has a runoff column after the value, and its units may be in another encoding.
+  headings <- c(charToRaw("Time stamp,Value [m"), as.raw(0xb3),
+                charToRaw("/s],State of value,Runoff [l/s*km2],Quality,Tags,Remarks\n"))
+  writeBin(c(charToRaw(paste0(paste(details, collapse = "\n"), "\n")), headings,
+             charToRaw(paste0("01/10/2020 00:00:00,1.5,G,99,Good,,\n",
+                              "01/10/2020 00:15:00,1.6,G,98,Suspect,,a, b\n"))),
+           f)
+  x <- read_hydro_series(f, parameter = "flow")
+  expect_equal(as.numeric(x@readings$value), c(1.5, 1.6))
+  expect_identical(x@readings$quality, c("Good", "Suspect"))
+
+  writeLines(c(details, "Time stamp,Value [mm],State of value,Tags,Remarks"), f)
+  expect_error(read_hydro_series(f, parameter = "rainfall"), "no readings")
+})
+
 test_that("align_series puts series on one grid", {
   t <- seq(as.POSIXct("2021-01-01", tz = "UTC"), by = 900, length.out = 12)
   rain <- data.frame(time = t, value = 1:12)
