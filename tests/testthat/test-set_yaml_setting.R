@@ -85,9 +85,10 @@ test_that("a list of named entries is written as one, and reads back the same", 
   gauges <- list(list(name = "Hill \"Farm\"", file = "a.csv", x = 401000, y = 200500.5),
                  list(name = "no", file = "b.csv", x = NA, y = NULL))
   set_yaml_setting(file, "gauges", gauges)
-  expect_identical(readLines(file)[-1], c(
-    paste0("  gauges: [{name: \"Hill \\\"Farm\\\"\", file: \"a.csv\", x: 401000, y: 200500.5}, ",
-           "{name: \"no\", file: \"b.csv\", x: null, y: null}]"), "effort: quick"))
+  written <- paste0("  gauges: [{name: \"Hill \\\"Farm\\\"\", file: \"a.csv\", ",
+                    "x: 401000, y: 200500.5}, ",
+                    "{name: \"no\", file: \"b.csv\", x: null, y: null}]")
+  expect_identical(readLines(file)[-1], c(written, "effort: quick"))
   back <- read_flat_yaml(file, c("gauges", "effort"), "rain.yml")
   expect_identical(back$gauges[[1]], list(name = "Hill \"Farm\"", file = "a.csv", x = 401000L,
                                           y = 200500.5))
